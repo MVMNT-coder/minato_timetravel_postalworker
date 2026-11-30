@@ -2,7 +2,7 @@
 /* ===== 世界の線画（viewBox 800x600・線だけ）。FUTURES と同じ順番 =====
    後から画像に差し替えるときは、WORLD_IMG の同じ位置に画像のパスを書く（例："img/world1.png"）。
    パスが入っている世界は、線画の代わりにその画像を表示する */
-const WORLD_IMG=["","",""];
+const WORLD_IMG=["assets/world/minori.jpg","assets/world/tsumugi.jpg","assets/world/sora.jpg"];
 const WORLD_ART=[
 /* 1. スコアで食べる未来：社食の自動配膳カウンターと、壁の健康スコア */
 `<rect x="470" y="60" width="270" height="170"/><circle cx="540" cy="145" r="50"/><path d="M540 95 A50 50 0 1 1 497 170"/><path d="M540 145 m-14 0 h28"/>
