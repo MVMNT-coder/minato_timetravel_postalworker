@@ -116,7 +116,7 @@ function letterVoices(){future.letter.forEach(p=>sentences(p).forEach(s=>VOICE.p
 /* ---------- 5. 手紙が届く：未来の線画に、封筒が飛んでくる。伝票には差出人だけ ---------- */
 function pageArrive(){
   mark(pageArrive);
-  const f=future,line=tx("arrive.say",{name:f.name});
+  const f=future,line=tx("arrive.intro",{name:f.name,city:f.city,age:f.age,work:tx(`f${futureIdx}.work`)});
   VOICE.prepare(line);
   const alive=scene("arrive",`<section class="sc sc-arrive">
     <div class="ar-art" id="art"><div class="env" data-hand="${f.hand}">${ENV_SVG}<span class="env-from">${esc(f.name)}より</span></div></div>

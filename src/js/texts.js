@@ -22,7 +22,7 @@ const TEXT_GROUPS=[
     ["select.pick","押されなかったときの声","この手紙ね。読むよ。","minato"],
     ["select.btn","ボタン","この手紙を読む。"]]},
   {page:"5. 手紙が届く",items:[
-    ["arrive.say","ミナトの声","{name}さんから","minato"]]},
+    ["arrive.intro","ミナトの声（{city}{age}{work}{name}が使えます）","{city}の{age}歳、{work}{name}さんからの手紙だね。","minato"]]},
   {page:"6. 手紙",items:[
     ["letter.to","宛名","2026年の、だれかへ"],
     ["letter.sign","署名","2045年　{name}より"]]},
@@ -66,6 +66,7 @@ const TEXT_GROUPS=[
 FUTURES.forEach((f,i)=>TEXT_GROUPS.push({page:`未来：${f.key}（${f.name}）`,items:[
   [`f${i}.title`,"未来の名前",f.title],
   [`f${i}.line`,"未来の一行説明",f.line],
+  [`f${i}.work`,"仕事の言い方（手紙が届く画面の声で使う）",["物流センターで働いてる","リペア工房で働いてる","オンライン大学に通ってる"][i]||f.job],
   [`f${i}.letter`,"手紙（差出人の声で1文ずつ読む）",f.letter.join(""),"story:"+i],
   [`f${i}.request`,"お願い（差出人の声。最初の「、」で改行）",f.request,"story:"+i],
   [`f${i}.hint`,"選び方のヒント（画面）",f.hint]]}));
