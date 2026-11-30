@@ -12,6 +12,8 @@ const TEXT_GROUPS=[
     ["title.copy","キャッチコピー（改行できます）","今日の常識は、\n未来の不思議。"],
     ["title.count","配達数の下の文（改行できます）","通の配達が、\nこれまでに届きました。"],
     ["title.countZero","配達数がまだ0のときの文（改行できます）","まだ配達はありません。\nきみが、最初の配達人。"],
+    ["title.mqTop","上のオレンジの帯（英語）","SPACETIME POST OFFICE"],
+    ["title.mqBot","下のオレンジの帯（英語）","TODAY'S NORMAL, TOMORROW'S WONDER"],
     ["title.privacy","下の注意書き","撮影した写真と結果は、記録のため保存されます。人の顔が写らないように撮ってください。"]]},
   {page:"2〜3. ミナトの説明",items:[
     ["intro","ミナトの説明（1行が1画面）","ここは時空郵便局。今と未来のあいだで、手紙や物を届けてる。\n時代をつなぐのって面白いんだよ。それぞれの時代の常識が変わりすぎてたり、交わったり……毎日発見があるんだよ。\nそうやってちょっとでも世の中の役に立てたらいいな、なんてね。\n今日は、2045年から手紙がたくさん届いてる。みんな、未来でわからないことがあって、今の時代にヒントを探してるみたい。\n手紙を読んで、物を1つ送ってあげて。きみの『当たり前』が、未来の誰かの毎日を変えるかもしれないよ。","minato"],
@@ -78,6 +80,8 @@ let TEXT_OVR={};try{TEXT_OVR=JSON.parse(localStorage.getItem(TEXT_LS)||"{}")||{}
 // 文字を取り出す。vars の {name} などを置き換える
 function tx(k,vars){
   let s=(k in TEXT_OVR&&typeof TEXT_OVR[k]==="string")?TEXT_OVR[k]:(TEXT_DEF[k]??"");
+  // {name} を渡し忘れても、いま選んでいる差出人の名前を入れる
+  if(!vars&&typeof future!=="undefined"&&future)vars={name:future.name,city:future.city,age:future.age};
   if(vars)s=s.replace(/\{(\w+)\}/g,(m,n)=>vars[n]!==undefined?vars[n]:m);
   return s;
 }

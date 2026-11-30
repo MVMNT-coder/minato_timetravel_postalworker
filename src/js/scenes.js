@@ -12,7 +12,7 @@ function pageTitle(){
   SND.mood("base");stopCam();document.body.classList.remove("desat");
   const alive=scene("title",`<section class="sc sc-title">
     <div class="op-frames">
-      <div class="op-frame op-title" data-frame><p class="op-en t-display" data-in>SPACETIME POST OFFICE</p><h1 class="t-h1" data-in style="--d:180ms">時空郵便局</h1></div>
+      <div class="op-frame op-title" data-frame><p class="op-en t-display wipe" data-in>SPACETIME POST OFFICE</p><h1 class="t-h1 wipe" data-in style="--d:220ms">時空郵便局</h1></div>
       <div class="op-frame" data-frame data-route>
         <div class="route" aria-label="${esc(tx("title.route"))}">
           <div class="route-end" data-in><span class="t-cap">差出し</span><span class="t-num">2026</span></div>
@@ -22,7 +22,7 @@ function pageTitle(){
         </div>
         <p class="t-lead route-note" data-in style="--d:900ms">${txHtml("title.route")}</p>
       </div>
-      <div class="op-frame" data-frame><p class="op-copy" data-in>${txHtml("title.copy")}</p></div>
+      <div class="op-frame" data-frame><p class="op-copy wipe" data-in>${txHtml("title.copy")}</p></div>
       <div class="op-frame" data-frame data-count><div class="op-count" data-in><span id="opCount"></span><p class="t-lead" id="opCountT">${txHtml("title.count")}</p></div></div>
     </div>
     <div class="sc-title-foot">
@@ -34,6 +34,9 @@ function pageTitle(){
   /* 配達数（スプレッドシートの全員分）。まだ0件のときは、最初の配達を呼びかける文にする */
   const upd=t=>{const n=tallyTotal(t),el=$("#opCount"),tt=$("#opCountT");if(el)el.innerHTML=boxes(String(n).padStart(Math.max(3,String(n).length),"0"));if(tt)tt.innerHTML=txHtml(n>0?"title.count":"title.countZero")};
   upd(tally);tallyListeners.push(upd);loadTally();cleanup.push(()=>{tallyListeners=tallyListeners.filter(f=>f!==upd)});
+  // 上下の帯：同じ英語を2組並べて流し、半分進んだら最初に戻す（つなぎ目が見えない）
+  const mq=(id,k)=>{const el=$("#"+id),t=esc(tx(k));if(el)el.innerHTML=[0,1].map(()=>`<span class="mq-half">${Array(6).fill(`<span>${t}</span><i></i>`).join("")}</span>`).join("")};
+  mq("mqTop","title.mqTop");mq("mqBot","title.mqBot");
   const FRAME=4800,frames=$$("[data-frame]"),stepsEl=$(".op-steps");
   document.documentElement.style.setProperty("--frame",FRAME+"ms");
   const run=el=>{el.classList.remove("is-moving");void el.offsetWidth;el.classList.add("is-moving")};
@@ -55,17 +58,20 @@ function pageTitle(){
 }
 
 /* ---------- 2〜3. ミナトが話す画面：左にミナト、右にセリフ1つ ---------- */
-function pageMinato({page,line,chapter=1,next,hold=1200}){
+function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
+  const two=n=>String(n).padStart(2,"0");
   const alive=scene(page,`<section class="sc sc-minato">
     <figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>
-    <p class="mi-line" id="line"><span class="cur"></span></p>
+    <div class="mi-body"><div class="mi-meta"><span>(ミナトから)</span>${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
+    <p class="mi-line wipe" id="line">${esc(line)}</p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
   setNote("ミナトの声");
   (async()=>{
     await sleep(300);if(!alive())return;
     await ready(line);if(!alive())return;
-    await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
+    $("#line").classList.add("is-on");
+    await talk(line);
     if(alive())autoNext(hold,next);
   })();
   return alive;
@@ -73,7 +79,7 @@ function pageMinato({page,line,chapter=1,next,hold=1200}){
 function pageIntro(){
   const IN=introLines();IN.forEach(l=>VOICE.prepare(l));VOICE.prepare(tx("select.say"));FUTURES.forEach(f=>VOICE.prepare(f.key+"未来"));
   if(!IN.length)return pageSelect();
-  const step=k=>{mark(()=>step(k));pageMinato({page:"intro",line:IN[k],next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000})};
+  const step=k=>{mark(()=>step(k));pageMinato({page:"intro",line:IN[k],idx:k+1,total:IN.length,next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000})};
   step(0);
 }
 
@@ -306,7 +312,7 @@ async function pageWait(d){
   const {res,err}=await d.job.p;if(!alive())return;
   if(err||!res)return fail(err);
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
-  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done");SND.tick();
+  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();
   await sleep(1300);if(!alive())return;
   pageReply(res);
 }
