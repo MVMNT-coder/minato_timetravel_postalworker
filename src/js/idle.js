@@ -1,7 +1,7 @@
 /* ===== 自動リセット（展示モード）：操作がないまま時間がたつと待機画面に戻る ===== */
 const IDLE=(()=>{
   // 画面ごとの「操作なしで待つ秒数」。自動で進む画面は、止まったときの保険として長めにする。title は対象外
-  const LIMIT={intro:60,select:60,arrive:60,letter:90,request:120,camera:60,warp:60,wait:120,reply:90,photo:60,verdict:60,gap:60,error:20};
+  const LIMIT={intro:60,select:60,arrive:60,letter:90,request:120,camera:60,warp:60,wait:180,reply:150,photo:60,verdict:60,gap:60,error:20};
   let photo=Number(lsGet("mirai_photo_sec_v6","10"))||10;
   let since=performance.now(),page="";
   const touch=()=>{since=performance.now()};

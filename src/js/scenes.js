@@ -62,7 +62,7 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
   const two=n=>String(n).padStart(2,"0");
   const alive=scene(page,`<section class="sc sc-minato">
     <figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>
-    <div class="mi-body"><div class="mi-meta"><span>(ミナトから)</span>${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
+    <div class="mi-body"><div class="mi-meta"><span></span>${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
     <p class="mi-line" id="line"><span class="cur"></span></p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
@@ -144,7 +144,7 @@ function pageArrive(){
 // 手書きの書体にない記号（〜など）は、ふつうの書体で出す
 const NO_HAND=/[〜～♪☆★]/;
 const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}"${NO_HAND.test(c)?' class="lt-fb"':""}>${esc(c)}</i>`).join("");
-function letterPage({page,text,hand,to,sign,next,status,chapter}){
+function letterPage({page,text,hand,to,sign,next,status,chapter,push}){
   const sent=sentences(text);
   const alive=scene(page,`<section class="sc sc-letter">
     <div class="lt-art" id="ltArt"></div>
@@ -164,17 +164,19 @@ function letterPage({page,text,hand,to,sign,next,status,chapter}){
   setNote(`${future.name}の声`);
   (async()=>{
     await sleep(700);
-    const els=$$(".lt-s");
+    const els=$$(".lt-s"),total=sent.reduce((a,s)=>a+s.length,0)||1;let doneN=0;
     for(let i=0;i<sent.length;i++){
       await ready(sent[i],{story:futureIdx});if(!alive())return;
       els[i].classList.add("is-on");if(!i)SND.tick();
       const my=talkSkip;
-      await talk(sent[i],{story:futureIdx});if(!alive())return;
+      await talk(sent[i],{story:futureIdx,prog:[doneN/total,(doneN+sent[i].length)/total]});doneN+=sent[i].length;if(!alive())return;
       if(talkSkip!==my)els[i].classList.add("is-done"); // 飛ばしたら、その文を一度に出す
       await sleep(160);
     }
     $(".lt-sign")?.classList.add("is-on");
-    if(alive())autoNext(1600,next);
+    if(!alive())return;
+    // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
+    if(push){setNote("");nextEl.hidden=true;callPush(pressLabel(push),next)}else autoNext(1600,next);
   })();
 }
 function pageLetter(){
@@ -254,6 +256,8 @@ function startMission(img,thumb,gthumb){
     try{
       if(!window.GAS_URL)throw {code:"no_config"};
       const image=img.toDataURL("image/jpeg",.85).split(",")[1];
+      // Geminiの絵は、返信を待たずに今すぐ描きはじめる（写真の物と差出人の世界から描く）。間に合う時間を長くするため
+      const early=ILL.engine()==="gemini"?fetchIllust({_row:0,item_name:"写真の品物",ill_scene:`${future.name}が、2026年から届いたこの品物を、自分の暮らしの中で使ってみている`},"partial",thumb).catch(()=>null):null;
       const r=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({image,mode:"mission",story:futureIdx,letter:future.letter.join(""),request:future.request,gthumb:gthumb.split(",")[1]}),signal:AbortSignal.timeout(90000)});
       const t=await r.text();let d;
       try{d=JSON.parse(t)}catch{throw {code:"bad_response",detail:"GASからJSON以外の応答（"+r.status+"）。デプロイのアクセス権が「全員」か、URLが /exec で終わっているか確認してください。"}}
@@ -264,7 +268,7 @@ function startMission(img,thumb,gthumb){
       res._score=Math.max(0,Math.min(100,Number(res.score)||0));res._o=outcomeOf(res._score);
       res.thumb=thumb;
       // 同封の写真は、返信を読んでいるあいだに描いてもらう
-      res._illP=fetchIllust(res,res._o,thumb).catch(()=>null);
+      res._illP=early||fetchIllust(res,res._o,thumb).catch(()=>null);
       res._illP.then(a=>{res._ill=a});
       res.reply.forEach(p=>sentences(p).forEach(s=>VOICE.prepare(s,{story:futureIdx})));VOICE.prepare(tx("reply.enclose"),{story:futureIdx});
       const rec={wait:ILL.engine()!=="off",row:res._row,outcome:res._o,item:res.item_name,reply:res.reply,reason:res.reason,gap_line:res.gap_line,story:futureIdx,at:Date.now(),thumb:gthumb,report:null};
@@ -304,7 +308,7 @@ async function pageWarp(d){
 /* ---------- 11. 返事を待つ：封筒が2045年（右）から戻ってくる ---------- */
 async function pageWait(d){
   const alive=scene("wait",`<section class="sc sc-wait">
-    <div class="wt-env" id="wtEnv" data-hand="${future.hand}">${ENV_SVG}<span class="env-from">${esc(future.name)}より</span></div>
+    <div class="wt-env" id="wtEnv" data-hand="${future.hand}">${ENV_SVG}<span class="env-from">${esc(future.name)}より</span><span class="wt-open" id="wtOpen" hidden><i class="rq-btn" aria-hidden="true"></i>${esc(tx("wait.btn"))}</span></div>
     <p class="wt-msg" id="wtMsg">${esc(tx("wait.wait",{name:future.name}))}</p>
   </section>`,{chapter:4,status:"2045年と通信中"});
   const t0=performance.now();
@@ -313,13 +317,15 @@ async function pageWait(d){
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
   $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();
   await sleep(1300);if(!alive())return;
-  pageReply(res);
+  // 封筒に「手紙を開ける」を出し、ボタンを押したら返信を読む
+  $("#wtOpen").hidden=false;
+  callPush(pressLabel(tx("wait.btn")),()=>pageReply(res));
 }
 
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
   mark(()=>pageReply(r));
-  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4});
+  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn")});
 }
 
 /* ---------- 13. 同封の写真：想像図を大きく見せるだけ ---------- */
@@ -343,11 +349,19 @@ function pagePhoto(r){
   // 想像図が間に合わなければ、差出人の世界の線画を出す（想像図はあとで左の画面に届く）
   const fallback=()=>{if(!alive()||shown)return;const art=worldArtEl(futureIdx);$("#ill").innerHTML="";$("#ill").append(art);drawIn(art,50,800);
     $("#phCap").textContent=tx("photo.fbCap",{name:future.name});$("#phNote").textContent=tx("photo.fbNote")};
-  if(r._ill)put(r._ill);
-  else{const t=setTimeout(fallback,1500);cleanup.push(()=>clearTimeout(t));r._illP?.then(a=>{if(a){clearTimeout(t);if(alive()){shown=false;put(a)}}})}
-  const t0=performance.now();
-  // 写真を見せる時間は、スタッフ用パネルで変えられる（既定7秒）
-  autoNext(Math.max(1500,IDLE.photoSec()*1000-(performance.now()-t0)),()=>pageVerdict(r));
+  // 写真を見せる時間は、スタッフ用パネルで変えられる（既定10秒）
+  const showFor=()=>autoNext(IDLE.photoSec()*1000,()=>pageVerdict(r));
+  if(r._ill){put(r._ill);showFor();return}
+  // まだ届いていなければ、ミナトが探しに行っている間、最大25秒待つ（押せば待たずに次へ）
+  const WAIT=25000;
+  $("#ill").classList.add("is-waiting");$("#ill").append(worldArtEl(futureIdx));
+  $("#ill").insertAdjacentHTML("beforeend",`<div class="ph-wait" aria-hidden="true"><i></i><i></i><i></i></div>`);
+  $("#phCap").textContent=tx("photo.waitCap");$("#phNote").textContent=tx("photo.waitNote");setStatus("写真を探しています");
+  $(".ph-side").classList.add("is-wait");
+  setPush(null,()=>pageVerdict(r));nextEl.textContent=tx("photo.waitSkip");nextEl.hidden=false;nextFill(1,WAIT);
+  const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);$("#ill").classList.remove("is-waiting");$(".ph-side").classList.remove("is-wait");fallback();nextReset();showFor()};
+  const t=setTimeout(giveUp,WAIT);cleanup.push(()=>clearTimeout(t));
+  (r._illP||Promise.resolve(null)).then(a=>{if(!alive()||shown)return;if(!a)return giveUp();clearTimeout(t);$("#ill").classList.remove("is-waiting");$(".ph-side").classList.remove("is-wait");put(a);nextReset();showFor()});
 }
 
 /* ---------- 15. 判定：3段階のどれになったかと、理由 ---------- */
@@ -379,7 +393,9 @@ function pageVerdict(r){
 function pageGap(r){
   mark(()=>pageGap(r));
   const o=r._o,line=r.gap_line||"";
-  VOICE.prepare(line);
+  // 画面の文字をそのまま読む（見出し＋あなたの当たり前）
+  const say=line?`${tx(o==="lost"?"gap.labelLost":"gap.label")}。${line}`:"";
+  VOICE.prepare(say);
   const alive=scene("gap",`<section class="sc sc-gap">
     <article class="gp-card" id="gpCard">
       <p class="t-cap">${esc(tx(o==="lost"?"gap.labelLost":"gap.label"))}</p>
@@ -391,7 +407,7 @@ function pageGap(r){
   const t0=performance.now();
   (async()=>{
     setNote("ミナトの声");await sleep(700);if(!alive())return;
-    if(line){await ready(line);if(!alive())return;await talk(line);if(!alive())return}
+    if(say){await ready(say);if(!alive())return;await talk(say);if(!alive())return}
     setNote("");await sleep(600);if(!alive())return;
     $("#gpCard").classList.add("is-fly");const sw=SND.warp();setTimeout(sw,800);cleanup.push(sw);
     if(r._rec&&!r._flown){r._flown=1;GAL.fly(r._rec)} // 戻ってきたときは、もう一度飛ばさない

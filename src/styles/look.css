@@ -61,3 +61,25 @@
   .wipe,.op-frame [data-in].wipe,.mi-line.wipe{-webkit-text-fill-color:currentColor;animation:none!important}
   .wipe::after{display:none}
 }
+
+/* ミナトの画面：何文目かだけを右に */
+.mi-meta{justify-content:flex-end}
+.mi-meta span:empty{display:none}
+
+/* 返事を待つ：届いた封筒に「手紙を開ける」の合図 */
+.wt-env{position:relative}
+.wt-open{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:var(--s-2);padding:.5em 1em .5em .6em;background:rgba(10,10,9,.82);color:var(--c-signal);font-weight:700;font-size:var(--fs-lead);white-space:nowrap;animation:fade-in var(--t-base) var(--ease-out) both}
+.wt-open .rq-btn{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2)}
+
+/* 同封の写真：ミナトが探しに行っているあいだ */
+.ph-view.is-waiting{position:relative}
+.ph-view.is-waiting>.art,.ph-view.is-waiting>.artimg{opacity:.28;filter:grayscale(1)}
+.ph-wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:calc(var(--u)*1.2)}
+.ph-wait i{width:calc(var(--u)*1.1);height:calc(var(--u)*1.1);background:var(--c-signal);animation:ph-dot 1.4s ease-in-out infinite}
+.ph-wait i:nth-child(2){animation-delay:.2s}.ph-wait i:nth-child(3){animation-delay:.4s}
+@keyframes ph-dot{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:1;transform:translateY(calc(var(--u)*-.6))}}
+@media (prefers-reduced-motion:reduce){.ph-wait i{animation:none;opacity:.8}}
+.sc-photo .ph-side.is-wait .t-cap{font-size:calc(var(--fs-lead)*1.05);text-wrap:balance;font-weight:700;line-height:1.4;color:var(--c-text);letter-spacing:-.02em}
+/* 返事を待つ：封筒と文字が重ならないように */
+.wt-env{top:36%;width:min(32%,calc(var(--u)*26))}
+.wt-msg{bottom:0}
