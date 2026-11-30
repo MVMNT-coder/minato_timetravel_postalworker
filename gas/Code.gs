@@ -376,8 +376,11 @@ function todaySelf_(f) {
 }
 
 // 未来ごとの情報を入れて、返信と判定のプロンプトを組み立てる
-function buildMissionPrompt_(idx, recent) {
+// over：画面の開発者画面で直した手紙・お願い（あれば、こちらを使う）
+function buildMissionPrompt_(idx, recent, over) {
   const f = FUTURES[idx], s = f.sender;
+  over = over || {};
+  const txt = function (v, d) { return typeof v === 'string' && v.trim().length >= 10 && v.length <= 600 ? v.trim() : d; };
   const ex = f.examples.map(function (e) {
     const sc = e.ask + e.gap + e.move;
     return '  <example score="' + sc + '" outcome="' + OUTCOME_LABEL[missionOutcome_(sc)] + '">' + JSON.stringify({ item_name: e.item, reply: e.reply, ask: e.ask, gap: e.gap, move: e.move, score: sc, reason: e.reason, gap_line: e.gap_line }) + '</example>';
@@ -386,7 +389,7 @@ function buildMissionPrompt_(idx, recent) {
     TITLE: f.title, SUMMARY: f.summary, KEYWORDS: f.keywords.join('／'),
     NAME: s.name, AGE: s.age, JOB: s.job, CITY: s.city,
     PROFILE: f.profile.map(function (p) { return '    - ' + p; }).join('\n'),
-    LETTER: f.letter, REQUEST: f.request, WISH: f.wish,
+    LETTER: txt(over.letter, f.letter), REQUEST: txt(over.request, f.request), WISH: f.wish,
     TODAY: todaySelf_(f).map(function (t) { return '- ' + t; }).join('\n'),
     RECENT: recent && recent.length ? recent.map(function (r) { return '- ' + r; }).join('\n') : '（まだない）',
     EXAMPLES: ex
@@ -723,7 +726,7 @@ function doPost(e) {
     let photoUrl = '';
     if (body.mode === 'mission') {
       const idx = Math.max(0, Math.min(FUTURES.length - 1, Number(body.story) || 0));
-      const prompt = buildMissionPrompt_(idx, recentMission_(idx, 3));
+      const prompt = buildMissionPrompt_(idx, recentMission_(idx, 3), { letter: body.letter, request: body.request });
       let result = null;
       for (let t = 0; t < 2 && !result; t++) {
         try { result = normalizeMission_(callClaude_(image, prompt)); }

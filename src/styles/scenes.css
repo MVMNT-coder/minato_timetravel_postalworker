@@ -78,6 +78,10 @@ body.desat .scene{filter:grayscale(1) brightness(.85);transition:filter 1.2s}
 .env-svg .e-l{fill:none;stroke:#8A6A45;stroke-width:3;stroke-linejoin:round}
 .env-svg .e-s{fill:var(--c-signal);stroke:var(--c-paper);stroke-width:3;stroke-dasharray:4 3}
 .env-svg .e-p{fill:none;stroke:rgba(60,40,20,.5);stroke-width:2.5}
+/* 切手：FROM 2045 */
+.env-svg .e-t{fill:var(--c-paper);font-family:var(--f-display);text-anchor:middle}
+.env-svg .e-t1{font-size:10px;letter-spacing:.12em}
+.env-svg .e-t2{font-size:16px;font-weight:700}
 .env-from{position:absolute;left:10%;bottom:14%;font-family:var(--f-hand-thin);font-size:calc(var(--fs-lead)*.95);color:var(--c-hand)}
 .env[data-hand="soft"] .env-from{font-family:var(--f-hand-soft)}
 .env[data-hand="bold"] .env-from{font-family:var(--f-hand-bold)}

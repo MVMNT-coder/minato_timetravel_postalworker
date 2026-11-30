@@ -1,0 +1,93 @@
+/* =========================================================
+   セリフと画面の文字：既定値と、開発者画面（Ctrl+Shift+E）での上書き
+   - 上書きはこの端末のブラウザに保存する（mirai_text_v1）
+   - {name} は差出人の名前に置き換わる。intro は1行が1画面
+   ========================================================= */
+const TEXT_LS="mirai_text_v1";
+
+// 画面ごとの項目：[キー, 見出し, 既定値, 声で読むか（"minato"／"story"）]
+const TEXT_GROUPS=[
+  {page:"1. 待機",items:[
+    ["title.route","ルートの下の文","今と未来を、郵便でつないでいます。"],
+    ["title.copy","キャッチコピー（改行できます）","今日の常識は、\n未来の不思議。"],
+    ["title.count","配達数の下の文（改行できます）","通の配達が、\nこれまでに届きました。"],
+    ["title.privacy","下の注意書き","撮影した写真と結果は、記録のため保存されます。人の顔が写らないように撮ってください。"]]},
+  {page:"2〜3. ミナトの説明",items:[
+    ["intro","ミナトの説明（1行が1画面）","ここは時空郵便局。今と未来のあいだで、手紙や物を届けてるんだ。\nこうやって時代をつないで、ちょっとでも世の中の役に立てたらいいな、なんてね。……ほんとは、楽しいからやってるだけなんだけど。\n今日は、2045年から手紙がたくさん届いてる。みんな、未来でわからないことがあって、今の時代にヒントを探してるみたい。\n手紙を読んで、物を1つ送ってあげて。きみの『当たり前』が、未来の誰かの毎日を変えるかもしれないよ。","minato"],
+    ["intro.who","ミナトの肩書き（画面）","ミナト　時空郵便局の局員"]]},
+  {page:"4. 未来を選ぶ",items:[
+    ["select.q","問いかけ（画面）","どの未来から届いた手紙を読みますか？"],
+    ["select.hint","操作の案内（画面）","読みたい未来が光ったら、ボタンを押してください。"],
+    ["select.say","ミナトの声","読みたい未来が光ったら、ボタンを押して。","minato"],
+    ["select.pick","押されなかったときの声","じゃあ、これにしよう。","minato"],
+    ["select.btn","ボタン","この未来にする"]]},
+  {page:"5. 手紙が届く",items:[
+    ["arrive.say","ミナトの声","{name}さんからの手紙だよ。","minato"]]},
+  {page:"6. 手紙",items:[
+    ["letter.to","宛名","2026年の、だれかへ"],
+    ["letter.sign","署名","2045年　{name}より"]]},
+  {page:"7. お願い",items:[
+    ["request.label","見出し（画面）","{name}からのお願い"],
+    ["request.hintLabel","ヒントの見出し（画面）","選び方のヒント"],
+    ["request.shelf","棚の案内（画面）","右の棚の物でも、自分の持ち物でもOK。"],
+    ["request.shelfSay","ミナトの声","右の棚の物でも、自分の持ち物でもいいよ。","minato"]]},
+  {page:"8. 撮影",items:[
+    ["camera.hint","置き方の案内（画面）","オレンジの枠の中に、物を1つ置いてください。"],
+    ["camera.btn","ボタン","撮影して送る"]]},
+  {page:"9〜10. 転送・返事を待つ",items:[
+    ["warp.go","転送中（画面）","2045年へ送っています"],
+    ["warp.done","届いたとき（画面）","2045年の{name}さんに届きました"],
+    ["wait.wait","待っているとき（画面）","{name}さんの返事を待っています"],
+    ["wait.done","返事が来たとき（画面）","返事が届きました"]]},
+  {page:"11. 返信",items:[
+    ["reply.to","宛名","2026年の、あなたへ"],
+    ["reply.enclose","返信の最後（差出人の声）","写真を1枚、同封します。","story"]]},
+  {page:"12. 同封の写真",items:[
+    ["photo.cap","見出し（画面）","同封されていた写真"],
+    ["photo.note","補足（画面）","AIが描いた想像図です。"],
+    ["photo.fbCap","想像図が間に合わないときの見出し","{name}さんの部屋のあたり"],
+    ["photo.fbNote","想像図が間に合わないときの補足","写真は、あとで左の画面に届きます。"]]},
+  {page:"13. 判定",items:[
+    ["verdict.saved","変わった（画面・「、」で2行に分かれる）","{name}の日常が、変わった"],
+    ["verdict.partial","ちょっと変わった（画面）","{name}の日常が、ちょっと変わった"],
+    ["verdict.lost","変わらなかった（画面）","{name}の日常は、変わらなかった"],
+    ["verdict.savedSay","変わった（ミナトの声）","{name}さんの日常が、変わったらしい。よかったね。","minato"],
+    ["verdict.partialSay","ちょっと変わった（ミナトの声）","{name}さんの日常が、ちょっと変わったらしい。","minato"],
+    ["verdict.lostSay","変わらなかった（ミナトの声）","{name}さんの日常は、変わらなかったって。","minato"]]},
+  {page:"14. あなたの当たり前",items:[
+    ["gap.label","見出し（画面）","2045年ではめずらしい、あなたの当たり前"],
+    ["gap.labelLost","変わらなかったときの見出し（画面）","2045年でも同じだった、あなたの当たり前"],
+    ["gap.note","左の画面への案内（画面）","配達完了。詳しいレポートは、左の画面へ。"],
+    ["gap.btn","ボタン","最初の画面へ"]]}
+];
+// 未来ごと（stories.js の FUTURES が既定値）
+FUTURES.forEach((f,i)=>TEXT_GROUPS.push({page:`未来：${f.key}（${f.name}）`,items:[
+  [`f${i}.title`,"未来の名前",f.title],
+  [`f${i}.line`,"未来の一行説明",f.line],
+  [`f${i}.letter`,"手紙（差出人の声で1文ずつ読む）",f.letter.join(""),"story:"+i],
+  [`f${i}.request`,"お願い（差出人の声。最初の「、」で改行）",f.request,"story:"+i],
+  [`f${i}.hint`,"選び方のヒント（画面）",f.hint]]}));
+
+const TEXT_DEF={};TEXT_GROUPS.forEach(g=>g.items.forEach(([k,,v])=>TEXT_DEF[k]=v));
+let TEXT_OVR={};try{TEXT_OVR=JSON.parse(localStorage.getItem(TEXT_LS)||"{}")||{}}catch{TEXT_OVR={}}
+
+// 文字を取り出す。vars の {name} などを置き換える
+function tx(k,vars){
+  let s=(k in TEXT_OVR&&typeof TEXT_OVR[k]==="string")?TEXT_OVR[k]:(TEXT_DEF[k]??"");
+  if(vars)s=s.replace(/\{(\w+)\}/g,(m,n)=>vars[n]!==undefined?vars[n]:m);
+  return s;
+}
+// 画面に出すとき：エスケープして、改行を <br> に
+function txHtml(k,vars){return esc(tx(k,vars)).replace(/\n/g,"<br>")}
+function introLines(){return tx("intro").split(/\n+/).map(s=>s.trim()).filter(Boolean)}
+
+// 未来ごとの上書きを FUTURES に反映する（手紙は1つの文字列にまとめる）
+function applyFutureTexts(){
+  FUTURES.forEach((f,i)=>{
+    f.title=tx(`f${i}.title`);f.line=tx(`f${i}.line`);f.hint=tx(`f${i}.hint`);
+    f.letter=[tx(`f${i}.letter`)];
+    f.request=tx(`f${i}.request`);
+    const c=f.request.indexOf("、");f.rql=c>0&&c<f.request.length-1?[f.request.slice(0,c+1),f.request.slice(c+1)]:[f.request];
+  });
+}
+applyFutureTexts();

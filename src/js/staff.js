@@ -1,5 +1,6 @@
 /* ===== スタッフ用パネル（Ctrl+Shift+S で開閉） ===== */
-function staffOpen(){return !!$("#staff")&&!$("#staff").hidden}
+// スタッフ用パネルか開発者画面が開いているか（開いているあいだは体験のキー操作と自動リセットを止める）
+function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&!$("#dev").hidden)}
 (function(){
   const el=document.createElement("div");el.id="staff";el.hidden=true;el.innerHTML=`
     <div class="sp-box"><div class="sp-hd"><b>スタッフ用の設定</b><button id="spX">閉じる</button></div>
@@ -28,6 +29,7 @@ function staffOpen(){return !!$("#staff")&&!$("#staff").hidden}
     <section><h3>表示する時間・自動リセット</h3><div class="sp-row"><label>同封の写真を表示する時間 <select id="spRes">${[5,7,10,15,20].map(v=>`<option value="${v}">${v}秒</option>`).join("")}</select></label></div>
       <div class="sp-st">撮影の画面は、操作がないまま60秒たつと最初の画面に戻ります。ほかの画面は自動で進みます。</div></section>
     <section><h3>配達レポート（左の画面）</h3><div class="sp-row"><button id="spGal">配達レポートを開く（G キー）</button></div><div class="sp-st">サブディスプレイには、URLに ?view=archive を付けて別のウィンドウで開きます。</div></section>
+    <section><h3>セリフと画面の文字</h3><div class="sp-row"><button id="spDev">開発者画面を開く（Ctrl+Shift+E）</button></div></section>
     <section><h3>リセット</h3><div class="sp-row"><button id="spReset" class="warn">TOPへ強制リセット</button><button id="spReload">ページを再読み込み</button></div></section>
     </div>`;
   document.body.appendChild(el);
@@ -53,6 +55,7 @@ function staffOpen(){return !!$("#staff")&&!$("#staff").hidden}
     }
   },true);
   $("#spX").onclick=close;
+  $("#spDev").onclick=()=>{close();DEV.open()};
   $("#spCamUse").onclick=async()=>{const id=$("#spCam").value;lsSet("mirai_cam_id",id);releaseCam();try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="切り替えに失敗："+(e?.name||e)}fillCams()};
   $("#spLearn").onclick=()=>{learning=true;$("#spLearn").textContent="物理ボタンを押してください…"};
   $("#spKeyReset").onclick=()=>{try{localStorage.removeItem("mirai_push_codes")}catch{};keysUI()};
@@ -64,7 +67,7 @@ function staffOpen(){return !!$("#staff")&&!$("#staff").hidden}
     else{$("#spVvSpk").innerHTML="<option>（未接続）</option>";FUTURES.forEach((_,i)=>$("#spVvS"+i).innerHTML="<option>（未接続）</option>")}
   }
   $("#spVvSpk").onchange=e=>{VOICE.setSpeaker(e.target.value);setTimeout(fillVoice,600)};
-  $("#spVvTest").onclick=()=>{SND.unlock();VOICE.say(INTRO[0])};
+  $("#spVvTest").onclick=()=>{SND.unlock();VOICE.say(introLines()[0]||"テストです。")};
   FUTURES.forEach((st,i)=>{
     $("#spVvS"+i).onchange=e=>VOICE.setStorySpeaker(i,e.target.value);
     $(`[data-vt="${i}"]`).onclick=()=>{SND.unlock();VOICE.say(sentences(st.letter[0])[0],{story:i})};

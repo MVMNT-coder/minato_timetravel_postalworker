@@ -79,16 +79,30 @@ body.archive-only .app,body.archive-only #fxb{display:none!important}
 @media (prefers-reduced-motion:reduce){.rp.is-new,.rp-page.is-in{animation:none}}
 
 /* ---- スタッフ用パネル（Ctrl+Shift+S） ---- */
-#staff{position:fixed;inset:0;z-index:100;background:rgba(10,10,9,.84);display:flex;align-items:center;justify-content:center;font-family:"Zen Kaku Gothic New",sans-serif;font-size:14px;line-height:1.6}
+#staff,#dev{position:fixed;inset:0;z-index:100;background:rgba(10,10,9,.84);display:flex;align-items:center;justify-content:center;font-family:"Zen Kaku Gothic New",sans-serif;font-size:14px;line-height:1.6}
 .sp-box{background:var(--c-panel);border:var(--line);width:min(720px,94vw);max-height:92vh;overflow:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
 .sp-hd{display:flex;justify-content:space-between;align-items:center}
 .sp-hd b{font-size:16px;font-weight:700}
-#staff h3{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--c-text)}
-#staff section{border-top:var(--line);padding-top:12px}
+#staff h3,#dev h3{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--c-text)}
+#staff section,#dev section{border-top:var(--line);padding-top:12px}
 .sp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#staff button,#staff select{font:inherit;background:var(--c-ink);color:var(--c-text);border:var(--line);padding:6px 10px;cursor:pointer;max-width:100%}
-#staff button:hover{border-color:var(--c-text)}
-#staff button.warn{border-color:var(--c-signal);color:var(--c-signal)}
+#staff button,#staff select,#dev button{font:inherit;background:var(--c-ink);color:var(--c-text);border:var(--line);padding:6px 10px;cursor:pointer;max-width:100%}
+#staff button:hover,#dev button:hover{border-color:var(--c-text)}
+#staff button.warn,#dev button.warn{border-color:var(--c-signal);color:var(--c-signal)}
 #staff input[type=range]{vertical-align:middle;width:140px;accent-color:var(--c-signal)}
 #spV{width:240px;max-width:100%;aspect-ratio:4/3;background:#000;margin-top:8px;object-fit:cover;display:block}
 .sp-st{color:var(--c-mute);font-size:12px;margin-top:4px}
+
+/* ---- 開発者画面（Ctrl+Shift+E）：セリフの編集 ---- */
+#dev{z-index:110;align-items:flex-start;overflow:auto;padding:3vh 0}
+.dv-box{width:min(920px,96vw);max-height:none}
+.dv-act{position:sticky;top:-18px;background:var(--c-panel);padding:8px 0;z-index:1;border-bottom:var(--line)}
+.dv-f{margin-top:10px}
+.dv-lb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dv-lb b{font-weight:700}
+.dv-lb button{padding:2px 8px;font-size:12px}
+.dv-mark{display:none;font-size:12px;color:var(--c-signal)}
+.dv-f.is-changed .dv-mark{display:inline}
+.dv-f.is-changed textarea{border-color:var(--c-signal)}
+#dev textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:15px;line-height:1.6;background:var(--c-ink);color:var(--c-text);border:var(--line);padding:6px 8px;resize:vertical}
+.dv-def{font-size:12px;color:var(--c-mute);margin-top:2px}

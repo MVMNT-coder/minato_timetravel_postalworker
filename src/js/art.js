@@ -69,4 +69,4 @@ function safeSvg(str){
 }
 
 /* 封筒（受信の画面で、世界の線画の上に飛んでくる）。切手だけシグナルの色 */
-const ENV_SVG=`<svg class="env-svg" viewBox="0 0 300 190" aria-hidden="true"><rect class="e-b" x="4" y="4" width="292" height="182"/><path class="e-l" d="M4 4 L150 108 L296 4"/><rect class="e-s" x="236" y="18" width="44" height="54"/><circle class="e-p" cx="226" cy="60" r="24"/><path class="e-p" d="M190 52 q10 -6 20 0 t20 0 t20 0 M190 64 q10 -6 20 0 t20 0 t20 0"/></svg>`;
+const ENV_SVG=`<svg class="env-svg" viewBox="0 0 300 190" aria-hidden="true"><rect class="e-b" x="4" y="4" width="292" height="182"/><path class="e-l" d="M4 4 L150 108 L296 4"/><rect class="e-s" x="222" y="16" width="62" height="72"/><text class="e-t e-t1" x="253" y="38">FROM</text><text class="e-t e-t2" x="253" y="66">2045</text><circle class="e-p" cx="212" cy="74" r="24"/><path class="e-p" d="M176 66 q10 -6 20 0 t20 0 t20 0 M176 78 q10 -6 20 0 t20 0 t20 0"/></svg>`;
