@@ -63,15 +63,14 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
   const alive=scene(page,`<section class="sc sc-minato">
     <figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>
     <div class="mi-body"><div class="mi-meta"><span>(ミナトから)</span>${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
-    <p class="mi-line wipe" id="line">${esc(line)}</p></div>
+    <p class="mi-line" id="line"><span class="cur"></span></p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
   setNote("ミナトの声");
   (async()=>{
     await sleep(300);if(!alive())return;
     await ready(line);if(!alive())return;
-    $("#line").classList.add("is-on");
-    await talk(line);
+    await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
     if(alive())autoNext(hold,next);
   })();
   return alive;

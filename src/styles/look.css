@@ -34,9 +34,6 @@
 .op-frame [data-in].wipe{transform:none;opacity:1;transition:none;-webkit-text-fill-color:transparent}
 .op-frame.is-on .wipe{animation:wipe-t .5s steps(1) forwards;animation-delay:calc(var(--d,0ms) + 120ms)}
 .op-frame.is-on .wipe::after{animation:wipe-b 1s cubic-bezier(.7,0,.2,1) forwards;animation-delay:calc(var(--d,0ms) + 120ms)}
-.mi-line.wipe{-webkit-text-fill-color:transparent}
-.mi-line.wipe.is-on{animation:wipe-t .5s steps(1) forwards}
-.mi-line.wipe.is-on::after{animation:wipe-b 1s cubic-bezier(.7,0,.2,1) forwards}
 @keyframes wipe-b{0%{transform:scaleX(0);transform-origin:left}50%{transform:scaleX(1);transform-origin:left}50.01%{transform:scaleX(1);transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
 @keyframes wipe-t{from{-webkit-text-fill-color:transparent}to{-webkit-text-fill-color:currentColor}}
 
@@ -56,6 +53,7 @@
 /* ---- ボタン：白い枠の文字＋オレンジの四角（手元の丸いボタンの印） ---- */
 .cta{background:rgba(10,10,9,.55);color:var(--c-text);border:1px solid rgba(236,232,223,.55);padding:0 0 0 calc(var(--u)*1.8);height:calc(var(--u)*4.8);gap:calc(var(--u)*1.8);font-weight:500;letter-spacing:-.02em;overflow:visible}
 .cta:hover{background:rgba(236,232,223,.06)}
+#pushL{white-space:nowrap}
 .cta-key{order:2;align-self:stretch;width:calc(var(--u)*4.8);height:auto;margin:-1px -1px -1px 0;border:0;border-radius:0;background:var(--c-signal);color:var(--c-signal-ink);display:grid;place-items:center}
 .cta-key::before{content:"";grid-area:1/1;width:46%;aspect-ratio:1;border-radius:50%;border:calc(var(--u)*.3) solid currentColor;box-sizing:border-box}
 .cta-key::after{grid-area:1/1;width:16%;height:auto;aspect-ratio:1}
