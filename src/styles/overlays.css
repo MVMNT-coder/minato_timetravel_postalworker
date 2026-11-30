@@ -55,7 +55,7 @@ body.archive-only .app,body.archive-only #fxb{display:none!important}
 .gap.g-l{background:var(--c-signal);border-color:var(--c-signal);color:var(--c-signal-ink);font-weight:700}
 .gap.g-m{border-color:var(--c-text)}
 .gap.g-s{color:var(--c-mute)}
-.rp-core,.rp-pad{padding-right:calc(var(--u)*17)}
+.rp-core,.rp-pad{padding-right:calc(var(--u)*25)} /* 判定の消印（ちょっと変わった）と重ならない幅 */
 .rp-q{font-size:var(--fs-body)!important;font-weight:700}
 .rp-core p{margin:.2em 0 0;font-size:calc(var(--fs-lead)*1.15);font-weight:900;line-height:1.45}
 .rp-blk p{margin:.2em 0 0;font-size:var(--fs-body);line-height:1.7}

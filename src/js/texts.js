@@ -65,8 +65,9 @@ const TEXT_GROUPS=[
     ["verdict.partialSay","ちょっと変わった（ミナトの声）","{name}さんの日常が、ちょっと変わったらしい。","minato"],
     ["verdict.lostSay","変わらなかった（ミナトの声）","{name}さんの日常は、変わらなかったって。","minato"]]},
   {page:"14. あなたの当たり前",items:[
-    ["gap.label","見出し（画面）","「あなたの当たり前」は、2045年ではめずらしい"],
-    ["gap.labelLost","変わらなかったときの見出し（画面）","「あなたの当たり前」は、2045年でも同じだった"],
+    ["gap.lead","当たり前の前の文（画面・声）","あなたの世界では当たり前の、"],
+    ["gap.tail","当たり前のあとの文（画面・声）","それが、2045年ではめずらしい。"],
+    ["gap.tailLost","変わらなかったときのあとの文（画面・声）","それは、2045年でも同じだった。"],
     ["gap.note","左の画面への案内（画面）","詳しいレポートは、左の画面にお届けするよ。"],
     ["gap.btn","ボタン","別の未来の手紙を読む？"]]}
 ];
@@ -81,12 +82,21 @@ FUTURES.forEach((f,i)=>TEXT_GROUPS.push({page:`未来：${f.key}（${f.name}）`
 
 const TEXT_DEF={};TEXT_GROUPS.forEach(g=>g.items.forEach(([k,,v])=>TEXT_DEF[k]=v));
 let TEXT_OVR={};try{TEXT_OVR=JSON.parse(localStorage.getItem(TEXT_LS)||"{}")||{}}catch{TEXT_OVR={}}
+// 以前の開発者画面で、{name} などが名前に置き換わったまま保存された文を元に戻す
+(function(){
+  const works=["物流センターで働いてる","リペア工房で働いてる","オンライン大学に通ってる"];let changed=false;
+  Object.keys(TEXT_OVR).forEach(k=>{const d=TEXT_DEF[k];if(typeof d!=="string"||!d.includes("{"))return;
+    FUTURES.forEach((f,i)=>{let v=TEXT_OVR[k];if(typeof v!=="string")return;
+      v=v.split(f.name).join("{name}").split(f.city).join("{city}").split(String(f.age)+"歳").join("{age}歳").split(works[i]).join("{work}");
+      if(v===d){delete TEXT_OVR[k];changed=true}});});
+  if(changed)try{localStorage.setItem(TEXT_LS,JSON.stringify(TEXT_OVR))}catch{}
+})();
 
 // 文字を取り出す。vars の {name} などを置き換える
 function tx(k,vars){
   let s=(k in TEXT_OVR&&typeof TEXT_OVR[k]==="string")?TEXT_OVR[k]:(TEXT_DEF[k]??"");
   // {name} を渡し忘れても、いま選んでいる差出人の名前を入れる
-  if(!vars&&typeof future!=="undefined"&&future)vars={name:future.name,city:future.city,age:future.age};
+  if(vars===undefined&&typeof future!=="undefined"&&future)vars={name:future.name,city:future.city,age:future.age};
   if(vars)s=s.replace(/\{(\w+)\}/g,(m,n)=>vars[n]!==undefined?vars[n]:m);
   return s;
 }

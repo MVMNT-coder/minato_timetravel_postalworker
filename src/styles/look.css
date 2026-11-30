@@ -83,3 +83,24 @@
 /* 返事を待つ：封筒と文字が重ならないように */
 .wt-env{top:36%;width:min(32%,calc(var(--u)*26))}
 .wt-msg{bottom:0}
+
+/* ---- 同封の写真：画面いっぱいに写真。見出しは左下に小さく ---- */
+.sc-photo{display:block;position:relative;height:100%}
+.sc-photo .ph-view{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;max-width:none;background:#000}
+.sc-photo .ph-view .ill-out,.sc-photo .ph-view>.art,.sc-photo .ph-view>.artimg{position:absolute;inset:0;width:100%;height:100%}
+.sc-photo .ph-view img{width:100%;height:100%;object-fit:cover;display:block}
+.sc-photo .ph-view .art{object-fit:contain}
+.ph-cap{position:absolute;left:var(--s-3);bottom:var(--s-3);max-width:60%;padding:.6em 1em;background:rgba(10,10,9,.78);display:flex;flex-direction:column;gap:.2em}
+.ph-cap .t-cap{color:var(--c-text)}
+.ph-cap .ph-note{margin:0;font-size:var(--fs-cap);color:var(--c-mute)}
+.ph-cap.is-wait{left:50%;top:50%;bottom:auto;transform:translate(-50%,calc(-50% + var(--u)*6));max-width:80%;text-align:center;align-items:center;background:rgba(10,10,9,.82);padding:1em 1.6em}
+.ph-cap.is-wait .t-cap{font-size:var(--fs-h2);font-weight:700;letter-spacing:-.02em;line-height:1.4}
+.ph-cap.is-wait .ph-note{font-size:var(--fs-body)}
+.ph-wait{top:42%}
+
+/* ---- あなたの当たり前：「あなたの世界では当たり前の、」→ 当たり前 → 「それが、2045年ではめずらしい。」 ---- */
+.gp-card{gap:var(--s-2)}
+.gp-lead{margin:0;font-size:var(--fs-lead);color:var(--c-mute);font-weight:500}
+.gp-line{letter-spacing:-.03em;font-weight:700}
+.gp-tail{margin:var(--s-2) 0 0;font-size:var(--fs-h2);font-weight:700;color:var(--c-signal);letter-spacing:-.02em}
+.sc-gap[data-o="lost"] .gp-tail{color:var(--c-mute)}

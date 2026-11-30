@@ -43,7 +43,7 @@ function autoNext(ms,fn,label="次へ"){
   setNote("");setPush(null,go);
   nextEl.textContent=label;nextEl.hidden=false;
   // 読み上げで満ちたあとはそのまま。まだなら、残りの時間をかけてゆっくり満ちる
-  if(Number(nextEl.style.getPropertyValue("--p")||0)<.99)nextFill(1,ms);
+  if(!pageFilled&&Number(nextEl.style.getPropertyValue("--p")||0)<.99)nextFill(1,ms);
   go.cancel=()=>{done=true;clearTimeout(t);clearPush()};
   return go;
 }
@@ -86,8 +86,12 @@ let SCENE=0;
 // 「次へ」の背景：左から色がゆっくり満ちていく（--p：0〜1、--dur：かける時間）。満ちきると次へ進む目安
 function nextFill(p,ms){nextEl.style.setProperty("--dur",Math.max(0,ms|0)+"ms");nextEl.style.setProperty("--p",p)}
 function nextReset(){nextFill(0,0);getComputedStyle(nextEl,"::before").transform}
+// ページ全体で1回だけ満ちる（読み上げの文ごとには動かさない）。ms＝そのページを見せるおおよその時間
+let pageFilled=false;
+const speechMs=t=>SND.isOn()?String(t).length*150+800:readMs(t);
+function pageFill(ms){pageFilled=true;nextReset();nextFill(1,ms)}
 function render(html){
-  clearPush();setNote("");VOICE.stop();nextReset();
+  clearPush();setNote("");VOICE.stop();nextReset();pageFilled=false;
   if(unmountFig){unmountFig();unmountFig=null}
   cleanup.forEach(f=>{try{f()}catch{}});cleanup=[];
   document.body.dataset.calm="";card.dataset.page="";
@@ -115,14 +119,11 @@ async function talk(text,opt){
   const my=talkSkip,t0=performance.now();
   // 読み上げ中もボタンを受け付ける（押すと次の読み上げへ）。ウェブでは下の段に「次へ」を出す
   setPush(null,skipTalk);nextEl.textContent="次へ";nextEl.hidden=false;
-  // 「次へ」の背景を、読み上げにかかりそうな時間で満たす（prog で範囲を渡すと、その範囲だけ進める）
-  const {prog,...vo}=opt||{},est=SND.isOn()?String(text).length*150+800:readMs(text);
-  if(prog){nextFill(prog[0],0);getComputedStyle(nextEl,"::before").transform;nextFill(prog[1],est)}else{nextReset();nextFill(1,est)}
-  await Promise.race([VOICE.say(text,vo),sleep(readMs(text)*2+4000)]);
-  if(talkSkip!==my)return;
-  nextFill(prog?prog[1]:1,300);
+  await Promise.race([VOICE.say(text,opt),sleep(readMs(text)*2+4000)]);
+  if(talkSkip!==my)return true; // 飛ばされた
   const min=SND.isOn()?String(text).length*70+600:readMs(text);
   while(performance.now()-t0<min&&talkSkip===my)await sleep(100);
+  return talkSkip!==my;
 }
 // 文字を1つずつ出す（読み上げを飛ばしたら、残りを一度に出す）
 async function typeOut(el,text,alive){

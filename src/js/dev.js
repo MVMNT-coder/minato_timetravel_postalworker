@@ -4,7 +4,7 @@
 const DEV=(function(){
   const el=document.createElement("div");el.id="dev";el.hidden=true;
   const field=([k,label,def,voice])=>{
-    const cur=tx(k),rows=Math.min(8,Math.max(1,Math.ceil(cur.length/46)+(cur.match(/\n/g)||[]).length));
+    const cur=tx(k,null),rows=Math.min(8,Math.max(1,Math.ceil(cur.length/46)+(cur.match(/\n/g)||[]).length));
     return `<div class="dv-f${k in TEXT_OVR?" is-changed":""}" data-k="${k}">
       <div class="dv-lb"><b>${esc(label)}</b><span class="dv-mark">変更あり</span>
         ${voice?`<button type="button" data-say="${k}">声で聞く</button>`:""}<button type="button" data-undo="${k}">元に戻す</button></div>

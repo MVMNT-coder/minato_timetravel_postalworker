@@ -589,12 +589,13 @@ const GEMINI_IMAGE_DEFAULT = 'gemini-nano-banana-2.1';
 const PROMPT_GEMINI = `2045年の未来の一場面を、1枚のイラストにしてください。
 
 【絵のスタイル】
-- 真っ黒な背景に、蛍光オレンジ（#FF5C00）の細い線だけで描いた線画。線はネオンのようにほんのり光る
-- 塗りつぶし、グラデーション、写真のような質感は使わない。色はオレンジだけ（白い線をごく少し使ってもよい）
-- 人物はシンプルな線の人形。顔は丸と簡単な表情だけ
+- 落ち着いたフラットなイラスト。細い黒の輪郭線に、手描きのような柔らかい塗り
+- 黒に近い暗い背景（#0A0A09）と、生成りの紙のような色（#F1ECE1）・灰色が中心。差し色として蛍光オレンジ（#FF5C00）を少しだけ使う（光るもの・大事な品物など1〜2か所）
+- 光は柔らかく、少し静かでユーモアのある空気。写真のような質感やグラデーションの多用はしない
+- 人物はシンプルな描き方で、表情がわかる程度。実在の人物に似せない
 - 文字、数字、ロゴは一切入れない（吹き出しの中にも入れない）
 - 品物にアニメや漫画のキャラクター、ブランドのロゴや絵柄が付いていても、それは描かない。形だけを描き、絵柄の部分は無地か簡単な模様にする。実在の人物も描かない
-- 横長の画面。主役が真ん中に大きく入るように
+- 横長（16:9）の画面いっぱいに描く。主役が真ん中に大きく入るように
 
 【場面】
 世界：{{THEME}}
@@ -623,6 +624,8 @@ function drawIllust_(body) {
       : '品物（' + item + '）を、場面の中で使われている姿で描く。品物が一目でわかるように少し大きめに';
     const prompt = PROMPT_GEMINI.replace('{{THEME}}', theme).replace('{{SCENE}}', f.scene).replace('{{HAPPENED}}', scene).replace('{{OUTCOME}}', label).replace('{{ITEMLINE}}', itemLine);
     const img = callGeminiImage_(prompt, photo, body.model);
+    // 2Kの画像は重いので、JPEGにしてから返す（読み込みが速くなる）
+    try { const jb = Utilities.newBlob(Utilities.base64Decode(img.data), img.mime).getAs('image/jpeg'); img.data = Utilities.base64Encode(jb.getBytes()); img.mime = 'image/jpeg'; } catch (err) { console.error('toJpeg', err); }
     out = { image: 'data:' + img.mime + ';base64,' + img.data, engine: 'gemini', model: img.model };
     try { saveValue = saveImage_(img.data, img.mime); } catch (err) { console.error('saveGeminiImage', err); }
   } else {
@@ -657,7 +660,7 @@ function illThumbOf_(row) {
 }
 
 // Gemini で画像を1枚作る。写真（base64のJPEG）を渡すと、その品物を参考にして描く
-function callGeminiImage_(promptText, photoBase64, model) {
+function callGeminiImage_(promptText, photoBase64, model, size) {
   const key = (PROPS.getProperty('GEMINI_API_KEY') || '').trim();
   if (!key) throw new Error('GEMINI_API_KEY が未設定です（GASのスクリプト プロパティに追加してください）');
   const m = GEMINI_IMAGE_MODELS.indexOf(model) >= 0 ? model : (PROPS.getProperty('GEMINI_IMAGE_MODEL') || GEMINI_IMAGE_DEFAULT);
@@ -667,10 +670,12 @@ function callGeminiImage_(promptText, photoBase64, model) {
     method: 'post',
     contentType: 'application/json',
     headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '4:3', imageSize: '1K' } } }),
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '16:9', imageSize: size || '2K' } } }),
     muteHttpExceptions: true
   });
   const code = res.getResponseCode();
+  // 2K を受け付けないモデルなら、1K で描き直す
+  if (code === 400 && !size && /imageSize|image_size|resolution/i.test(res.getContentText())) return callGeminiImage_(promptText, photoBase64, model, '1K');
   if (code === 429) throw new Error('rate limited by API');
   if (code !== 200) throw new Error('Gemini API error ' + code + ': ' + res.getContentText().slice(0, 300));
   const data = JSON.parse(res.getContentText());
@@ -685,7 +690,7 @@ function callGeminiImage_(promptText, photoBase64, model) {
 
 // スタッフ用パネルの「Geminiでテスト」から呼ぶ：キーが使えるかを、ごく小さい画像で確かめる
 function testGemini_(model) {
-  const img = callGeminiImage_('真っ黒な背景に、蛍光オレンジ（#FF5C00）の線だけで描いた、手紙の封筒のシンプルな線画。文字は入れない。', '', model);
+  const img = callGeminiImage_('黒に近い暗い背景に、生成りの紙の色の封筒が1通だけ置かれた、落ち着いたフラットなイラスト。切手だけオレンジ。文字は入れない。', '', model, '1K');
   return { image: 'data:' + img.mime + ';base64,' + img.data, model: img.model };
 }
 

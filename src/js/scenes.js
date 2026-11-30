@@ -66,12 +66,15 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
     <p class="mi-line" id="line"><span class="cur"></span></p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
-  setNote("ミナトの声");
+  setNote("ミナトの声");pageFill(300+speechMs(line)+hold);
+  setPush(null,next); // 読み上げの準備中に押しても、次へ
   (async()=>{
     await sleep(300);if(!alive())return;
     await ready(line);if(!alive())return;
-    await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
-    if(alive())autoNext(hold,next);
+    const [,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
+    if(!alive())return;
+    if(skipped)return next(); // 読み上げの途中で押したら、そのまま次の画面へ
+    autoNext(hold,next);
   })();
   return alive;
 }
@@ -106,7 +109,7 @@ function pageSelect(){
       clearPush();setNote("ミナトの声");await talk(tx("select.pick"));return choose(cur<0?0:cur);
     }
     light(count%FUTURES.length);count++;
-    setPush(pressLabel(tx("select.btn")),()=>choose(cur));
+    setPush(tx("select.btn"),()=>choose(cur));
     t=setTimeout(tick,STEP);
   };
   // 画面のカードを直接クリックしても選べる（ウェブ・スマホ用）
@@ -131,11 +134,14 @@ function pageArrive(){
     </div>
   </section>`,{chapter:2,status:"手紙を受信中"});
   const art=worldArtEl(futureIdx);$("#art").prepend(art);drawIn(art,50,800);
+  pageFill(1700+speechMs(line)+2800);setPush(null,()=>pageLetter(0));
   (async()=>{
     await sleep(1700);if(!alive())return;SND.tick();setStatus("2045年と通信中");
     setNote("ミナトの声");await ready(line);if(!alive())return;
-    await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
-    if(alive())autoNext(2800,()=>pageLetter(0));
+    const [,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
+    if(!alive())return;
+    if(skipped)return pageLetter(0);
+    autoNext(2800,()=>pageLetter(0));
   })();
 }
 
@@ -162,21 +168,22 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push}){
     for(let n=0;n<40&&pp.scrollHeight>pp.clientHeight+1&&fs>14;n++){fs*=.96;pp.style.setProperty("--fs",fs+"px")}};
   fit();document.fonts?.ready.then(fit); // 手書きの書体が読み込まれたら測り直す
   setNote(`${future.name}の声`);
+  pageFill(700+sent.reduce((a,x)=>a+speechMs(x)+160,0)+(push?0:1600));
   (async()=>{
     await sleep(700);
-    const els=$$(".lt-s"),total=sent.reduce((a,s)=>a+s.length,0)||1;let doneN=0;
+    const els=$$(".lt-s");
     for(let i=0;i<sent.length;i++){
       await ready(sent[i],{story:futureIdx});if(!alive())return;
       els[i].classList.add("is-on");if(!i)SND.tick();
       const my=talkSkip;
-      await talk(sent[i],{story:futureIdx,prog:[doneN/total,(doneN+sent[i].length)/total]});doneN+=sent[i].length;if(!alive())return;
+      await talk(sent[i],{story:futureIdx});if(!alive())return;
       if(talkSkip!==my)els[i].classList.add("is-done"); // 飛ばしたら、その文を一度に出す
       await sleep(160);
     }
     $(".lt-sign")?.classList.add("is-on");
     if(!alive())return;
     // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
-    if(push){setNote("");nextEl.hidden=true;callPush(pressLabel(push),next)}else autoNext(1600,next);
+    if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(1600,next);
   })();
 }
 function pageLetter(){
@@ -195,6 +202,7 @@ function pageRequest(){
     <div class="rq-hint"><span class="t-cap">${esc(tx("request.hintLabel"))}</span><p class="t-lead">${esc(f.hint)}</p><p class="t-lead rq-shelf">${esc(tx("request.shelf"))}</p></div>
     <div class="rq-call" id="rqCall" hidden><span class="rq-btn" aria-hidden="true"></span><p>${esc(tx("request.ready"))}</p></div>
   </section>`,{chapter:3});
+  pageFill(500+speechMs(f.request)+speechMs(tx("request.shelfSay"))+speechMs(tx("request.ready")));
   (async()=>{
     setNote(`${f.name}の声`);await sleep(500);if(!alive())return;SND.tick();
     await ready(f.request,{story:futureIdx});if(!alive())return;
@@ -203,7 +211,7 @@ function pageRequest(){
     // 物を選ぶ時間は人それぞれなので、自動では進めない。ボタンを押すまで待つ
     $("#rqCall").hidden=false;SND.tick();
     if(tx("request.ready")){await ready(tx("request.ready"));if(!alive())return;await talk(tx("request.ready"));if(!alive())return}
-    setNote("");callPush(pressLabel(tx("request.btn")),pageCamera);
+    setNote("");callPush(tx("request.btn"),pageCamera);
   })();
 }
 
@@ -229,12 +237,12 @@ async function pageCamera(){
     const v=$("#v");if(!alive()||!v){stopCam();return}
     v.srcObject=st;await v.play().catch(()=>{});
     const shoot=()=>{
-      if(!v.videoWidth){setPush(pressLabel(tx("camera.btn")),shoot);return}
+      if(!v.videoWidth){setPush(tx("camera.btn"),shoot);return}
       const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
       SND.shutter();flash();send(c);
     };
     if(!alive())return;
-    setStatus("撮影できます");setPush(pressLabel(tx("camera.btn")),shoot);
+    setStatus("撮影できます");setPush(tx("camera.btn"),shoot);
   }catch(e){
     if(!alive())return;
     const why=e?.name==="NotAllowedError"?"カメラの使用が許可されていません。":e?.name==="NotFoundError"||e?.name==="OverconstrainedError"?"カメラが見つかりません。":"カメラを起動できませんでした。";
@@ -256,8 +264,6 @@ function startMission(img,thumb,gthumb){
     try{
       if(!window.GAS_URL)throw {code:"no_config"};
       const image=img.toDataURL("image/jpeg",.85).split(",")[1];
-      // Geminiの絵は、返信を待たずに今すぐ描きはじめる（写真の物と差出人の世界から描く）。間に合う時間を長くするため
-      const early=ILL.engine()==="gemini"?fetchIllust({_row:0,item_name:"写真の品物",ill_scene:`${future.name}が、2026年から届いたこの品物を、自分の暮らしの中で使ってみている`},"partial",thumb).catch(()=>null):null;
       const r=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({image,mode:"mission",story:futureIdx,letter:future.letter.join(""),request:future.request,gthumb:gthumb.split(",")[1]}),signal:AbortSignal.timeout(90000)});
       const t=await r.text();let d;
       try{d=JSON.parse(t)}catch{throw {code:"bad_response",detail:"GASからJSON以外の応答（"+r.status+"）。デプロイのアクセス権が「全員」か、URLが /exec で終わっているか確認してください。"}}
@@ -268,7 +274,7 @@ function startMission(img,thumb,gthumb){
       res._score=Math.max(0,Math.min(100,Number(res.score)||0));res._o=outcomeOf(res._score);
       res.thumb=thumb;
       // 同封の写真は、返信を読んでいるあいだに描いてもらう
-      res._illP=early||fetchIllust(res,res._o,thumb).catch(()=>null);
+      res._illP=fetchIllust(res,res._o,thumb).catch(()=>null);
       res._illP.then(a=>{res._ill=a});
       res.reply.forEach(p=>sentences(p).forEach(s=>VOICE.prepare(s,{story:futureIdx})));VOICE.prepare(tx("reply.enclose"),{story:futureIdx});
       const rec={wait:ILL.engine()!=="off",row:res._row,outcome:res._o,item:res.item_name,reply:res.reply,reason:res.reason,gap_line:res.gap_line,story:futureIdx,at:Date.now(),thumb:gthumb,report:null};
@@ -308,7 +314,7 @@ async function pageWarp(d){
 /* ---------- 11. 返事を待つ：封筒が2045年（右）から戻ってくる ---------- */
 async function pageWait(d){
   const alive=scene("wait",`<section class="sc sc-wait">
-    <div class="wt-env" id="wtEnv" data-hand="${future.hand}">${ENV_SVG}<span class="env-from">${esc(future.name)}より</span><span class="wt-open" id="wtOpen" hidden><i class="rq-btn" aria-hidden="true"></i>${esc(tx("wait.btn"))}</span></div>
+    <div class="wt-env" id="wtEnv" data-hand="${future.hand}">${ENV_SVG}<span class="env-from">${esc(future.name)}より</span></div>
     <p class="wt-msg" id="wtMsg">${esc(tx("wait.wait",{name:future.name}))}</p>
   </section>`,{chapter:4,status:"2045年と通信中"});
   const t0=performance.now();
@@ -317,9 +323,8 @@ async function pageWait(d){
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
   $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();
   await sleep(1300);if(!alive())return;
-  // 封筒に「手紙を開ける」を出し、ボタンを押したら返信を読む
-  $("#wtOpen").hidden=false;
-  callPush(pressLabel(tx("wait.btn")),()=>pageReply(res));
+  // ボタンを押したら返信を読む
+  callPush(tx("wait.btn"),()=>pageReply(res));
 }
 
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
@@ -333,35 +338,32 @@ function pagePhoto(r){
   mark(()=>pagePhoto(r));
   const alive=scene("photo",`<section class="sc sc-photo">
     <div class="ph-view" id="ill"></div>
-    <div class="ph-side">
-      <p class="t-cap" id="phCap">${esc(tx("photo.cap"))}</p>
-      <p class="t-body ph-note" id="phNote">${esc(tx("photo.note"))}</p>
-    </div>
+    <div class="ph-cap"><p class="t-cap" id="phCap">${esc(tx("photo.cap"))}</p><p class="ph-note" id="phNote">${esc(tx("photo.note"))}</p></div>
   </section>`,{chapter:4,status:"写真を受信中"});
   document.body.dataset.calm="1";
   let shown=false;
+  const cap=(c,n)=>{$("#phCap").textContent=c;$("#phNote").textContent=n;$("#phNote").hidden=!n};
   const put=art=>{
     if(!alive()||shown||!art)return;shown=true;
-    const box=$("#ill");box.innerHTML="";box.insertAdjacentHTML("afterbegin",`<div class="ill-out" id="inPh"></div>`);
+    const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";box.insertAdjacentHTML("afterbegin",`<div class="ill-out" id="inPh"></div>`);
     const a=art.cloneNode?art.cloneNode(true):art;$("#inPh").append(a);if(a.tagName!=="IMG")drawIn(a,45,700);
-    $("#phCap").textContent=tx("photo.cap");$("#phNote").textContent=tx("photo.note");setStatus("写真が届きました");
+    $(".ph-cap").classList.remove("is-wait");cap(tx("photo.cap"),tx("photo.note"));setStatus("写真が届きました");
   };
-  // 想像図が間に合わなければ、差出人の世界の線画を出す（想像図はあとで左の画面に届く）
-  const fallback=()=>{if(!alive()||shown)return;const art=worldArtEl(futureIdx);$("#ill").innerHTML="";$("#ill").append(art);drawIn(art,50,800);
-    $("#phCap").textContent=tx("photo.fbCap",{name:future.name});$("#phNote").textContent=tx("photo.fbNote")};
+  // 想像図が間に合わなければ、差出人の世界の絵を出す（想像図はあとで左の画面に届く）
+  const fallback=()=>{if(!alive()||shown)return;const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";const art=worldArtEl(futureIdx);box.append(art);drawIn(art,50,800);
+    $(".ph-cap").classList.remove("is-wait");cap(tx("photo.fbCap",{name:future.name}),tx("photo.fbNote"))};
   // 写真を見せる時間は、スタッフ用パネルで変えられる（既定10秒）
-  const showFor=()=>autoNext(IDLE.photoSec()*1000,()=>pageVerdict(r));
+  const showFor=()=>{nextReset();pageFilled=false;autoNext(IDLE.photoSec()*1000,()=>pageVerdict(r))};
   if(r._ill){put(r._ill);showFor();return}
   // まだ届いていなければ、ミナトが探しに行っている間、最大25秒待つ（押せば待たずに次へ）
   const WAIT=25000;
-  $("#ill").classList.add("is-waiting");$("#ill").append(worldArtEl(futureIdx));
-  $("#ill").insertAdjacentHTML("beforeend",`<div class="ph-wait" aria-hidden="true"><i></i><i></i><i></i></div>`);
-  $("#phCap").textContent=tx("photo.waitCap");$("#phNote").textContent=tx("photo.waitNote");setStatus("写真を探しています");
-  $(".ph-side").classList.add("is-wait");
+  const box=$("#ill");box.classList.add("is-waiting");box.append(worldArtEl(futureIdx));
+  box.insertAdjacentHTML("beforeend",`<div class="ph-wait" aria-hidden="true"><i></i><i></i><i></i></div>`);
+  $(".ph-cap").classList.add("is-wait");cap(tx("photo.waitCap"),tx("photo.waitNote"));setStatus("写真を探しています");
   setPush(null,()=>pageVerdict(r));nextEl.textContent=tx("photo.waitSkip");nextEl.hidden=false;nextFill(1,WAIT);
-  const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);$("#ill").classList.remove("is-waiting");$(".ph-side").classList.remove("is-wait");fallback();nextReset();showFor()};
+  const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);fallback();showFor()};
   const t=setTimeout(giveUp,WAIT);cleanup.push(()=>clearTimeout(t));
-  (r._illP||Promise.resolve(null)).then(a=>{if(!alive()||shown)return;if(!a)return giveUp();clearTimeout(t);$("#ill").classList.remove("is-waiting");$(".ph-side").classList.remove("is-wait");put(a);nextReset();showFor()});
+  (r._illP||Promise.resolve(null)).then(a=>{if(!alive()||shown)return;if(!a)return giveUp();clearTimeout(t);put(a);showFor()});
 }
 
 /* ---------- 15. 判定：3段階のどれになったかと、理由 ---------- */
@@ -386,25 +388,28 @@ function pageVerdict(r){
   setNote("ミナトの声");
   // 判定は10秒見せる（「次へ」で先に進める）
   const t0=performance.now();
-  (async()=>{await sleep(800);if(!alive())return;await talk(say);if(alive())autoNext(Math.max(2600,SCREEN_MS-(performance.now()-t0)),()=>pageGap(r))})();
+  pageFill(SCREEN_MS);setPush(null,()=>pageGap(r));
+  (async()=>{await sleep(800);if(!alive())return;const skipped=await talk(say);if(!alive())return;if(skipped)return pageGap(r);autoNext(Math.max(2600,SCREEN_MS-(performance.now()-t0)),()=>pageGap(r))})();
 }
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
 function pageGap(r){
   mark(()=>pageGap(r));
-  const o=r._o,line=r.gap_line||"";
-  // 画面の文字をそのまま読む（見出し＋あなたの当たり前）
-  const say=line?`${tx(o==="lost"?"gap.labelLost":"gap.label")}。${line}`:"";
+  const o=r._o,line=r.gap_line||"",lead=tx("gap.lead"),tail=tx(o==="lost"?"gap.tailLost":"gap.tail");
+  // 画面の文字をそのまま読む：「あなたの世界では当たり前の、」＋あなたの当たり前＋「それが、2045年ではめずらしい。」
+  const say=line?[lead,line,tail].join(""):"";
   VOICE.prepare(say);
-  const alive=scene("gap",`<section class="sc sc-gap">
+  const alive=scene("gap",`<section class="sc sc-gap" data-o="${o}">
     <article class="gp-card" id="gpCard">
-      <p class="t-cap">${esc(tx(o==="lost"?"gap.labelLost":"gap.label"))}</p>
+      ${lead?`<p class="gp-lead">${esc(lead)}</p>`:""}
       <p class="gp-line">${esc(line)}</p>
+      ${tail?`<p class="gp-tail">${esc(tail)}</p>`:""}
       <p class="t-body gp-from">${esc(future.name)}への配達　${r._row?boxes(String(r._row).padStart(6,"0"),"boxes--sm"):""}</p>
     </article>
     <p class="gp-note" id="gpNote" hidden><span class="gp-arrow" aria-hidden="true">←</span>${esc(tx("gap.note"))}</p>
   </section>`,{chapter:4,status:"配達完了"});
   const t0=performance.now();
+  pageFill(SCREEN_MS);
   (async()=>{
     setNote("ミナトの声");await sleep(700);if(!alive())return;
     if(say){await ready(say);if(!alive())return;await talk(say);if(!alive())return}
@@ -415,7 +420,7 @@ function pageGap(r){
     $("#gpNote").hidden=false;
     // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ、この画面を10秒見せてから最初の画面へ（ボタンが出てから最低5秒）
     const back=setTimeout(()=>alive()&&pageTitle(),Math.max(5000,SCREEN_MS-(performance.now()-t0)));cleanup.push(()=>clearTimeout(back));
-    setPush(pressLabel(tx("gap.btn")),()=>{clearTimeout(back);clearHist();pageSelect()});
+    setPush(tx("gap.btn"),()=>{clearTimeout(back);clearHist();pageSelect()});
   })();
 }
 
