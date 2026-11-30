@@ -19,20 +19,20 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
       <div class="sp-st">手紙の差出人の声（未来ごと）</div>
       ${FUTURES.map((st,i)=>`<div class="sp-row"><label>${esc(st.name)}（${st.age}歳・${esc(st.job)}） <select id="spVvS${i}"></select></label><button data-vt="${i}">テスト</button></div>`).join("")}
       <div class="sp-st">VOICEVOXを起動し、設定の「CORS Policy Mode」を all にしてください。起動していないときは、ブラウザ内蔵の声で代用します。</div></section>
-    <section><h3>想像図（結果画面のイラスト）</h3>
+    <section><h3>想像図（同封の写真の画面に出す絵）</h3>
       <div class="sp-row"><label>描くAI <select id="spIll"><option value="claude">Claude（線画）</option><option value="gemini">Gemini（画像）</option><option value="off">描かない</option></select></label>
         <label>Geminiのモデル <select id="spGm"></select></label><button id="spGmTest">Geminiでテスト</button></div>
       <div class="sp-st" id="spIllSt">確認中…</div><img id="spGmImg" alt="" hidden style="max-width:240px;margin-top:8px;border:var(--line)"></section>
-    <section><h3>展示モード</h3><div class="sp-st">今：<b>${EXHIBIT?"ON":"OFF"}</b>（URLに ?exhibit=1 / ?exhibit=0 で切替）</div></section>
-    <section><h3>演出ありモード（外周の演出）</h3><div class="sp-st">今：<b>${FXMODE?"ON":"OFF"}</b>（URLに ?fx=1 / ?fx=0 でも切替）</div>
+    <section><h3>展示モード</h3><div class="sp-st">今：<b>${EXHIBIT?"ON":"OFF"}</b>（URLに ?exhibit=1／?exhibit=0 を付けても切り替え可）</div></section>
+    <section><h3>演出ありモード（外周の演出）</h3><div class="sp-st">今：<b>${FXMODE?"ON":"OFF"}</b>（URLに ?fx=1／?fx=0 を付けても切り替え可）</div>
       <div class="sp-row"><button id="spFx">${FXMODE?"OFFにする":"ONにする"}</button>
       <label>外周の幅（片側） <select id="spFxM">${[3,5,8,10,12,15].map(v=>`<option value="${v}">${v}%</option>`).join("")}</select></label>
       <button id="spFxTest">演出を順番にテスト</button></div></section>
     <section><h3>表示する時間・自動リセット</h3><div class="sp-row"><label>同封の写真を表示する時間（既定10秒） <select id="spRes">${[5,7,10,15,20].map(v=>`<option value="${v}">${v}秒</option>`).join("")}</select></label></div>
-      <div class="sp-st">撮影の画面は、操作がないまま60秒たつと最初の画面に戻ります。ほかの画面は自動で進みます。</div></section>
-    <section><h3>配達レポート（左の画面）</h3><div class="sp-row"><button id="spGal">配達レポートを開く（G キー）</button></div><div class="sp-st">サブディスプレイには、URLに ?view=archive を付けて別のウィンドウで開きます。</div></section>
+      <div class="sp-st">操作がないまま、撮影の画面は60秒、お願いの画面は120秒たつと最初の画面に戻ります。ほかの画面は自動で進みます。</div></section>
+    <section><h3>配達レポート（左の画面）</h3><div class="sp-row"><button id="spGal">配達レポートを開く（Gキー）</button></div><div class="sp-st">サブディスプレイには、URLに ?view=archive を付けて別のウィンドウで開きます。</div></section>
     <section><h3>セリフと画面の文字</h3><div class="sp-row"><button id="spDev">開発者画面を開く（Ctrl+Shift+E）</button></div></section>
-    <section><h3>リセット</h3><div class="sp-row"><button id="spReset" class="warn">TOPへ強制リセット</button><button id="spReload">ページを再読み込み</button></div></section>
+    <section><h3>リセット</h3><div class="sp-row"><button id="spReset" class="warn">最初の画面に戻す（強制リセット）</button><button id="spReload">ページを再読み込み</button></div></section>
     </div>`;
   document.body.appendChild(el);
   let learning=false;
@@ -96,7 +96,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     const st=$("#spIllSt");if(!window.GAS_URL){st.textContent="config.js の GAS_URL が未設定です";return}
     try{const d=await(await fetch(window.GAS_URL+"?config=1",{signal:AbortSignal.timeout(10000)})).json();
       const k=x=>x?"設定済み":"未設定";
-      st.textContent=`APIキー：Claude ${k(d.claude)}／Gemini ${k(d.gemini)}`+(ILL.engine()==="gemini"&&!d.gemini?"。GeminiのキーをGASのスクリプト プロパティ「GEMINI_API_KEY」に追加してください（未設定のあいだは、結果画面に世界の線画を出します）":"");
+      st.textContent=`APIキー：Claude ${k(d.claude)}／Gemini ${k(d.gemini)}`+(ILL.engine()==="gemini"&&!d.gemini?"。GeminiのキーをGASのスクリプト プロパティ「GEMINI_API_KEY」に追加してください（未設定のあいだは、同封の写真の代わりに差出人の世界の絵を出します）":"");
     }catch{st.textContent="GASに接続できません（キーの確認ができません）"}
   }
   $("#spGmTest").onclick=async()=>{

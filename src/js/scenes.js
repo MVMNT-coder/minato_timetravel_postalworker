@@ -12,7 +12,7 @@ function pageTitle(){
   SND.mood("base");stopCam();document.body.classList.remove("desat");
   const alive=scene("title",`<section class="sc sc-title">
     <div class="op-frames">
-      <div class="op-frame op-title" data-frame><p class="op-en t-display wipe" data-in>SPACETIME POST OFFICE</p><h1 class="t-h1 wipe" data-in style="--d:220ms">時空郵便局</h1></div>
+      <div class="op-frame op-title" data-frame><p class="op-en t-display wipe" data-in>TIME-SPACE POST OFFICE</p><h1 class="t-h1 wipe" data-in style="--d:220ms">時空郵便局</h1></div>
       <div class="op-frame" data-frame data-route>
         <div class="route" aria-label="${esc(tx("title.route"))}">
           <div class="route-end" data-in><span class="t-cap">差出し</span><span class="t-num">2026</span></div>
@@ -90,7 +90,7 @@ function pageSelect(){
     <h2 class="sl-q">${esc(tx("select.q"))}</h2>
     <ol class="sl-cards">${FUTURES.map((f,i)=>`<li class="sl-card" data-i="${i}"><div class="sl-env" data-hand="${f.hand}">${ENV_SVG}<span class="sl-key">${esc(f.key)}</span></div><b class="sl-title">${esc(f.title)}</b><p class="sl-line">${esc(f.line)}</p></li>`).join("")}</ol>
     <p class="t-lead sl-hint">${esc(tx("select.hint"))}</p>
-  </section>`,{chapter:1,status:"未来を選んでいます"});
+  </section>`,{chapter:1,status:"未来を選択中"});
   const cards=$$(".sl-card");let cur=-1,count=0,done=false,t=null;
   const light=i=>{cur=i;cards.forEach((c,k)=>c.classList.toggle("is-on",k===i));SND.tick();VOICE.stop();VOICE.say(FUTURES[i].key+"未来")};
   const choose=i=>{

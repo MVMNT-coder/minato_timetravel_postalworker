@@ -14,7 +14,7 @@ const DEV=(function(){
   function build(){
     el.innerHTML=`<div class="sp-box dv-box">
       <div class="sp-hd"><b>開発者画面：セリフと画面の文字</b><button id="dvX">閉じる</button></div>
-      <div class="sp-st">直した文は、この端末のブラウザに保存されます。展示PCで直すか、書き出した内容を展示PCで読み込んでください。{name} は差出人の名前に置き換わります。</div>
+      <div class="sp-st">直した文は、この端末のブラウザに保存されます。展示PCで直すか、書き出した内容を展示PCで読み込んでください。{name} は差出人の名前に、{city}{age}{work} は町・年齢・仕事の言い方に置き換わります。</div>
       <div class="sp-row dv-act"><button id="dvSave" class="warn">保存して反映（最初の画面に戻る）</button><button id="dvOut">書き出す</button><button id="dvIn">読み込む</button><button id="dvAll">すべて元に戻す</button></div>
       <div id="dvIO" hidden><textarea id="dvIOt" rows="6" spellcheck="false"></textarea><div class="sp-row"><button id="dvIOgo">この内容を読み込む</button><span class="sp-st" id="dvIOst"></span></div></div>
       ${TEXT_GROUPS.map(g=>`<section><h3>${esc(g.page)}</h3>${g.items.map(field).join("")}</section>`).join("")}
