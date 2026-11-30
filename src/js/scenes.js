@@ -7,6 +7,7 @@ const FIG_HTML=`<div class="fig"><canvas id="fig"></canvas></div>`;
 
 /* ---------- 1. 待機：名前 → 今と未来をつなぐ → キャッチコピー → 配達数 をくり返す ---------- */
 function pageTitle(){
+  clearHist();
   setTimeout(()=>introLines().forEach(l=>VOICE.prepare(l)),3000); // 自己紹介の声を先に作っておく
   SND.mood("base");stopCam();document.body.classList.remove("desat");
   const alive=scene("title",`<section class="sc sc-title">
@@ -72,12 +73,13 @@ function pageMinato({page,line,chapter=1,next,hold=1200}){
 function pageIntro(){
   const IN=introLines();IN.forEach(l=>VOICE.prepare(l));VOICE.prepare(tx("select.say"));FUTURES.forEach(f=>VOICE.prepare(f.key+"未来"));
   if(!IN.length)return pageSelect();
-  const step=k=>pageMinato({page:"intro",line:IN[k],next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000});
+  const step=k=>{mark(()=>step(k));pageMinato({page:"intro",line:IN[k],next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000})};
   step(0);
 }
 
 /* ---------- 4. 未来を選ぶ：3つの未来が順に光り、光っているときにボタンを押すと決まる ---------- */
 function pageSelect(){
+  mark(pageSelect);
   const STEP=2800,LAPS=2;
   const alive=scene("select",`<section class="sc sc-select">
     <h2 class="sl-q">${esc(tx("select.q"))}</h2>
@@ -113,6 +115,7 @@ function letterVoices(){future.letter.forEach(p=>sentences(p).forEach(s=>VOICE.p
 
 /* ---------- 5. 手紙が届く：未来の線画に、封筒が飛んでくる。伝票には差出人だけ ---------- */
 function pageArrive(){
+  mark(pageArrive);
   const f=future,line=tx("arrive.say",{name:f.name});
   VOICE.prepare(line);
   const alive=scene("arrive",`<section class="sc sc-arrive">
@@ -133,7 +136,9 @@ function pageArrive(){
 
 /* ---------- 6. 手紙：便せん1枚。差出人の手書きの書体で、読み上げに合わせて1文ずつ文字が浮かび上がる ---------- */
 // 文を1文字ずつ <i> に入れる（文字が順に浮かび上がるアニメーション用）
-const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}">${esc(c)}</i>`).join("");
+// 手書きの書体にない記号（〜など）は、ふつうの書体で出す
+const NO_HAND=/[〜～♪☆★]/;
+const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}"${NO_HAND.test(c)?' class="lt-fb"':""}>${esc(c)}</i>`).join("");
 function letterPage({page,text,hand,to,sign,next,status,chapter}){
   const sent=sentences(text);
   const alive=scene(page,`<section class="sc sc-letter">
@@ -161,11 +166,13 @@ function letterPage({page,text,hand,to,sign,next,status,chapter}){
   })();
 }
 function pageLetter(){
+  mark(pageLetter);
   letterPage({page:"letter",text:future.letter.join(""),hand:future.hand,to:tx("letter.to"),sign:tx("letter.sign",{name:future.name}),next:pageRequest,status:"2045年と通信中",chapter:2});
 }
 
 /* ---------- 8. お願いと選び方 ---------- */
 function pageRequest(){
+  mark(pageRequest);
   getCam().catch(()=>{}); // カメラを先に起動しておく（撮影の画面ですぐ映るように）
   const f=future;
   const alive=scene("request",`<section class="sc sc-request">
@@ -188,6 +195,7 @@ function pageRequest(){
 
 /* ---------- 9. 撮影：カメラが主役。オレンジの枠（郵便番号枠）の中に物を置く ---------- */
 async function pageCamera(){
+  mark(pageCamera);
   const f=future;
   const alive=scene("camera",`<section class="sc sc-camera">
     <div class="cm-view" id="cam"><video id="v" autoplay playsinline muted></video><i class="cm-box" aria-hidden="true"></i><span class="cm-rec t-data" id="clk"></span></div>
@@ -261,6 +269,7 @@ function startMission(img,thumb,gthumb){
 
 /* ---------- 10. 転送：撮った物が粒子になって2045年へ。年の枠が2026から2045まで進む ---------- */
 async function pageWarp(d){
+  clearHist(); // 送ったあとは、送る前には戻れない
   const alive=scene("warp",`<section class="sc sc-warp">
     <div class="wp-hd"><span class="status" id="st">${esc(tx("warp.go"))}</span>
       <div class="wp-year"><span class="t-cap">いま通過している年</span><span class="boxes boxes--year" id="yr">${"2026".split("").map(c=>`<b>${c}</b>`).join("")}</span></div></div>
@@ -297,11 +306,13 @@ async function pageWait(d){
 
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
+  mark(()=>pageReply(r));
   letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4});
 }
 
 /* ---------- 13. 同封の写真：想像図を大きく見せるだけ ---------- */
 function pagePhoto(r){
+  mark(()=>pagePhoto(r));
   const alive=scene("photo",`<section class="sc sc-photo">
     <div class="ph-view" id="ill"></div>
     <div class="ph-side">
@@ -334,6 +345,7 @@ const VERDICT={saved:n=>tx("verdict.saved",{name:n}),partial:n=>tx("verdict.part
 const VERDICT_SAY={saved:n=>tx("verdict.savedSay",{name:n}),partial:n=>tx("verdict.partialSay",{name:n}),lost:n=>tx("verdict.lostSay",{name:n})};
 const VERDICT_SHORT={saved:"変わった",partial:"ちょっと変わった",lost:"変わらなかった"};
 function pageVerdict(r){
+  mark(()=>pageVerdict(r));
   const o=r._o,txt=VERDICT[o](future.name),cut=txt.indexOf("、"),a=cut>=0?txt.slice(0,cut+1):txt,b=cut>=0?txt.slice(cut+1):"",say=VERDICT_SAY[o](future.name);
   VOICE.prepare(say);
   const alive=scene("verdict",`<section class="sc sc-verdict" data-o="${o}">
@@ -349,6 +361,7 @@ function pageVerdict(r){
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
 function pageGap(r){
+  mark(()=>pageGap(r));
   const o=r._o,line=r.gap_line||"";
   VOICE.prepare(line);
   const alive=scene("gap",`<section class="sc sc-gap">
@@ -364,12 +377,12 @@ function pageGap(r){
     if(line){await ready(line);if(!alive())return;await talk(line);if(!alive())return}
     setNote("");await sleep(600);if(!alive())return;
     $("#gpCard").classList.add("is-fly");const sw=SND.warp();setTimeout(sw,800);cleanup.push(sw);
-    if(r._rec)GAL.fly(r._rec);
+    if(r._rec&&!r._flown){r._flown=1;GAL.fly(r._rec)} // 戻ってきたときは、もう一度飛ばさない
     await sleep(900);if(!alive())return;
     $("#gpNote").hidden=false;
     // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ15秒で最初の画面へ戻る
     const back=setTimeout(()=>alive()&&pageTitle(),15000);cleanup.push(()=>clearTimeout(back));
-    setPush(pressLabel(tx("gap.btn")),()=>{clearTimeout(back);pageSelect()});
+    setPush(pressLabel(tx("gap.btn")),()=>{clearTimeout(back);clearHist();pageSelect()});
   })();
 }
 

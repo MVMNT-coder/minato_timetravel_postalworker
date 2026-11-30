@@ -44,6 +44,7 @@
 .btn-quiet{display:inline-flex;align-items:center;gap:var(--s-2);padding:calc(var(--u)*.9) calc(var(--u)*1.6);background:transparent;border:var(--line);color:var(--c-text);
   font-weight:500;font-size:var(--fs-body);line-height:1;cursor:pointer;transition:border-color var(--t-fast)}
 .btn-quiet:hover{border-color:var(--c-text)}
+.btn-back{color:var(--c-mute)}
 /* 自動で次へ進むとき：ボタンの下に残り時間の線 */
 .cta[data-auto]::before,.btn-quiet[data-auto]::before{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.55;transform-origin:left;
   animation:auto-bar var(--auto,4s) linear forwards}

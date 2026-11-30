@@ -57,9 +57,21 @@ function firePush(){
   pushEl.classList.add("is-hit");setTimeout(()=>pushEl.classList.remove("is-hit"),220);
   f();
 }
-document.addEventListener("click",e=>{if(e.target.closest("#push,#next"))firePush()});
+document.addEventListener("click",e=>{if(e.target.closest("#push,#next"))firePush();else if(e.target.closest("#back"))goBack()});
+/* ===== 戻る：一つ前の画面へ =====
+   画面を開くたびに mark() で「その画面をもう一度開く方法」を積む。物を送ったあと（転送）からは、送る前には戻れない */
+let HIST=[],lastBack=0;
+const backEl=$("#back");
+function mark(fn){HIST.push(fn);if(HIST.length>40)HIST.shift();backEl.hidden=HIST.length<2}
+function clearHist(){HIST=[];backEl.hidden=true}
+function goBack(){
+  const now=performance.now();if(now-lastBack<800||HIST.length<2)return;lastBack=now;
+  SND.unlock();HIST.pop();HIST.pop()();
+}
+function backCodes(){try{const c=JSON.parse(lsGet("mirai_back_codes","null"));if(Array.isArray(c)&&c.length)return c}catch{}return["Backspace","ArrowLeft"]}
 document.addEventListener("keydown",e=>{
   if(staffOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(backCodes().includes(e.code)&&!pushCodes().includes(e.code)){e.preventDefault();if(!e.repeat)goBack();return}
   if(!pushCodes().includes(e.code))return;
   e.preventDefault();e.stopPropagation();
   if(e.repeat)return; // 長押しの連続入力は無視

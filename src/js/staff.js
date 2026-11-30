@@ -8,6 +8,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
       <video id="spV" autoplay playsinline muted></video><div class="sp-st" id="spCamSt"></div></section>
     <section><h3>物理ボタン</h3><div class="sp-st">今のキー：<b id="spKeys"></b></div>
       <div class="sp-row"><button id="spLearn">ボタンを登録（押して覚えさせる）</button><button id="spKeyReset">既定に戻す</button></div>
+      <div class="sp-st">戻るボタン（2つ目の物理ボタン）：<b id="spBackKeys"></b></div>
+      <div class="sp-row"><button id="spLearnB">戻るボタンを登録</button><button id="spBackReset">既定に戻す（Backspace／←）</button></div>
       <div class="sp-st" id="spKeySt">最後に押されたキー：-</div></section>
     <section><h3>音</h3><div class="sp-row"><button id="spSnd">テスト音を鳴らす</button>
         <label>全体の音量 <input type="range" id="spVol" min="0" max="1.5" step="0.05"></label></div><div class="sp-st" id="spSndSt"></div></section>
@@ -34,7 +36,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     </div>`;
   document.body.appendChild(el);
   let learning=false;
-  const keysUI=()=>{$("#spKeys").textContent=pushCodes().join(" / ")};
+  let learnBack=false;
+  const keysUI=()=>{$("#spKeys").textContent=pushCodes().join(" / ");$("#spBackKeys").textContent=backCodes().join(" / ")};
   async function fillCams(){
     const cams=await listCams(),sel=$("#spCam"),cur=stream?.getVideoTracks()[0]?.getSettings().deviceId||lsGet("mirai_cam_id","");
     sel.innerHTML=cams.map((c,i)=>`<option value="${esc(c.deviceId)}"${c.deviceId===cur?" selected":""}>${esc(c.label||"カメラ "+(i+1))}</option>`).join("")||"<option>カメラが見つかりません</option>";
@@ -45,11 +48,14 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="カメラを起動できません："+(e?.name||e?.code||e)}
     fillCams();
   }
-  function close(){el.hidden=true;learning=false;$("#spV").srcObject=null}
+  function close(){el.hidden=true;learning=false;learnBack=false;$("#spV").srcObject=null}
   document.addEventListener("keydown",e=>{
     if(e.ctrlKey&&e.shiftKey&&e.code==="KeyS"){e.preventDefault();staffOpen()?close():open();return}
     if(!staffOpen())return;
     $("#spKeySt").textContent="最後に押されたキー："+e.code;
+    if(learnBack&&!["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight","MetaLeft","MetaRight"].includes(e.code)){
+      e.preventDefault();learnBack=false;lsSet("mirai_back_codes",JSON.stringify([e.code]));keysUI();$("#spLearnB").textContent="戻るボタンを登録";return;
+    }
     if(learning&&!["ShiftLeft","ShiftRight","ControlLeft","ControlRight","AltLeft","AltRight","MetaLeft","MetaRight"].includes(e.code)){
       e.preventDefault();learning=false;lsSet("mirai_push_codes",JSON.stringify([e.code]));keysUI();$("#spLearn").textContent="ボタンを登録（押して覚えさせる）";
     }
@@ -58,6 +64,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
   $("#spDev").onclick=()=>{close();DEV.open()};
   $("#spCamUse").onclick=async()=>{const id=$("#spCam").value;lsSet("mirai_cam_id",id);releaseCam();try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="切り替えに失敗："+(e?.name||e)}fillCams()};
   $("#spLearn").onclick=()=>{learning=true;$("#spLearn").textContent="物理ボタンを押してください…"};
+  $("#spLearnB").onclick=()=>{learnBack=true;learning=false;$("#spLearnB").textContent="戻るボタンを押してください…"};
+  $("#spBackReset").onclick=()=>{try{localStorage.removeItem("mirai_back_codes")}catch{};keysUI()};
   $("#spKeyReset").onclick=()=>{try{localStorage.removeItem("mirai_push_codes")}catch{};keysUI()};
   async function fillVoice(){
     const st=await VOICE.status();
