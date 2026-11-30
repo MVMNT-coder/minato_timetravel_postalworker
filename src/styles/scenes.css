@@ -264,3 +264,22 @@ body.desat .scene{filter:grayscale(1) brightness(.85);transition:filter 1.2s}
   .sc-letter .paper{--fs:var(--fs-lead)}
   .chapters li{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+/* 未来を選ぶ：3つの未来を、それぞれ届いた封筒として並べる。光った封筒が少し浮く */
+.sl-card{border:0;background:none;padding:0;box-shadow:none}
+.sl-card.is-on{border:0;box-shadow:none;transform:none}
+.sl-env{position:relative;transition:transform var(--t-base) var(--ease-out);filter:drop-shadow(0 calc(var(--u)*.5) calc(var(--u)*1) rgba(0,0,0,.55))}
+.sl-env .env-svg .e-s{fill:var(--c-line)}
+.sl-env .sl-key{position:absolute;left:9%;bottom:13%;font-family:var(--f-hand-thin);font-weight:400;font-size:calc(var(--fs-h1)*.55);color:var(--c-hand);line-height:1}
+.sl-env[data-hand="soft"] .sl-key{font-family:var(--f-hand-soft)}
+.sl-env[data-hand="bold"] .sl-key{font-family:var(--f-hand-bold)}
+.sl-card.is-on .sl-env{transform:translateY(calc(var(--u)*-1)) rotate(-1.5deg)}
+.sl-card.is-on .env-svg .e-b{stroke:var(--c-signal);stroke-width:6}
+.sl-card.is-on .env-svg .e-s{fill:var(--c-signal)}
+.sl-card.is-on .sl-key{color:var(--c-hand)}
+.sl-card.is-on .sl-title{color:var(--c-signal)}
+.sl-card.is-picked{background:none;color:inherit}
+.sl-card.is-picked .sl-env{transform:translateY(calc(var(--u)*-1.4)) scale(1.04)}
+.sl-card.is-picked .sl-line{color:var(--c-mute)}
+.sl-title{margin-top:var(--s-2)}
+@media (max-width:820px),(max-aspect-ratio:1/1){.sl-env{max-width:70%}}

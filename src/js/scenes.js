@@ -2,14 +2,14 @@
    1画面に1つのことだけを出す。ボタンを押すのは「はじめる」「未来を選ぶ」「撮影して送る」の3回。
    ほかは声が終わると自動で進む（下の段の「次へ」の線が残り時間。押せばすぐ進む）。声が流れているあいだはボタンを受け付けない */
 
-const INTRO=["ここは、2045年の未来と手紙をやりとりする、時空郵便局。","未来の人から、手紙が届いてる。返事の代わりに、物を1つ送ってあげて。"];
+const INTRO=["ここは時空郵便局。今と未来のあいだで、手紙や物を届けてるんだ。","こうやって時代をつないで、ちょっとでも世の中の役に立てたらいいな、なんてね。……ほんとは、楽しいからやってるだけなんだけど。","今日は、2045年から手紙がたくさん届いてる。みんな、未来でわからないことがあって、今の時代にヒントを探してるみたい。","手紙を読んで、物を1つ送ってあげて。きみの『当たり前』が、未来の誰かの毎日を変えるかもしれないよ。"];
 const SELECT_LINE="読みたい未来が光ったら、ボタンを押して。";
 const PICK_LINE="じゃあ、これにしよう。";
 const SHELF_LINE="右の棚の物でも、自分の持ち物でもいいよ。";
 const ENCLOSE="写真を1枚、同封します。";
 const FIG_HTML=`<div class="fig"><canvas id="fig"></canvas></div>`;
 
-/* ---------- 1. 待機：名前 → 2026と2045をつなぐ → ひとこと → 配達数 をくり返す ---------- */
+/* ---------- 1. 待機：名前 → 今と未来をつなぐ → キャッチコピー → 配達数 をくり返す ---------- */
 function pageTitle(){
   setTimeout(()=>INTRO.forEach(l=>VOICE.prepare(l)),3000); // 自己紹介の声を先に作っておく
   SND.mood("base");stopCam();document.body.classList.remove("desat");
@@ -17,15 +17,15 @@ function pageTitle(){
     <div class="op-frames">
       <div class="op-frame op-title" data-frame><p class="op-en t-display" data-in>SPACETIME POST OFFICE</p><h1 class="t-h1" data-in style="--d:180ms">時空郵便局</h1></div>
       <div class="op-frame" data-frame data-route>
-        <div class="route" aria-label="2026年と2045年を郵便でつないでいます">
+        <div class="route" aria-label="今と未来を郵便でつないでいます">
           <div class="route-end" data-in><span class="t-cap">差出し</span><span class="t-num">2026</span></div>
           <div class="route-line"><i class="packet packet--letter" id="pkLetter"></i><i class="packet packet--object" id="pkObject"></i></div>
           <div class="route-end route-to"><span class="t-cap" data-in style="--d:500ms">宛先</span>
             <span class="boxes boxes--year" id="year">${String(YEAR).split("").map((c,i)=>`<b style="--d:${600+i*80}ms">${c}</b>`).join("")}</span></div>
         </div>
-        <p class="t-lead route-note" data-in style="--d:900ms">2026年と2045年を、郵便でつないでいます。</p>
+        <p class="t-lead route-note" data-in style="--d:900ms">今と未来を、郵便でつないでいます。</p>
       </div>
-      <div class="op-frame" data-frame><p class="op-copy" data-in>2045年の誰かの日常を、<br>ちょっと変える。</p></div>
+      <div class="op-frame" data-frame><p class="op-copy" data-in>今日の常識は、<br>未来の不思議。</p></div>
       <div class="op-frame" data-frame data-count><div class="op-count" data-in><span id="opCount"></span><p class="t-lead">通の配達が、<br>これまでに届きました。</p></div></div>
     </div>
     <div class="sc-title-foot">
@@ -84,7 +84,7 @@ function pageSelect(){
   const STEP=2800,LAPS=2;
   const alive=scene("select",`<section class="sc sc-select">
     <h2 class="sl-q">どの未来から届いた手紙を読みますか？</h2>
-    <ol class="sl-cards">${FUTURES.map((f,i)=>`<li class="sl-card" data-i="${i}"><span class="sl-key">${esc(f.key)}</span><b class="sl-title">${esc(f.title)}</b><p class="sl-line">${esc(f.line)}</p></li>`).join("")}</ol>
+    <ol class="sl-cards">${FUTURES.map((f,i)=>`<li class="sl-card" data-i="${i}"><div class="sl-env" data-hand="${f.hand}">${ENV_SVG}<span class="sl-key">${esc(f.key)}</span></div><b class="sl-title">${esc(f.title)}</b><p class="sl-line">${esc(f.line)}</p></li>`).join("")}</ol>
     <p class="t-lead sl-hint">読みたい未来が光ったら、ボタンを押してください。</p>
   </section>`,{chapter:1,status:"未来を選んでいます"});
   const cards=$$(".sl-card");let cur=-1,count=0,done=false,t=null;
@@ -116,7 +116,7 @@ function letterVoices(){future.letter.forEach(p=>sentences(p).forEach(s=>VOICE.p
 
 /* ---------- 5. 手紙が届く：未来の線画に、封筒が飛んでくる。伝票には差出人だけ ---------- */
 function pageArrive(){
-  const f=future,line=`${f.name}さんから、手紙が届いた。`;
+  const f=future,line=`${f.name}さんからの手紙だよ。`;
   VOICE.prepare(line);
   const alive=scene("arrive",`<section class="sc sc-arrive">
     <div class="ar-art" id="art"><div class="env" data-hand="${f.hand}">${ENV_SVG}<span class="env-from">${esc(f.name)}より</span></div></div>
@@ -329,10 +329,12 @@ function pagePhoto(r){
 /* ---------- 15. 判定：3段階のどれになったかと、理由 ---------- */
 function outcomeOf(n){return n>=75?"saved":n>=50?"partial":"lost"}
 const VERDICT={saved:n=>`${n}の日常が、変わった`,partial:n=>`${n}の日常が、ちょっと変わった`,lost:n=>`${n}の日常は、変わらなかった`};
+// 声はミナトが伝え聞いた形で言う（画面の文字は VERDICT のまま）
+const VERDICT_SAY={saved:n=>`${n}さんの日常が、変わったらしい。よかったね。`,partial:n=>`${n}さんの日常が、ちょっと変わったらしい。`,lost:n=>`${n}さんの日常は、変わらなかったって。`};
 const VERDICT_SHORT={saved:"変わった",partial:"ちょっと変わった",lost:"変わらなかった"};
 function pageVerdict(r){
-  const o=r._o,txt=VERDICT[o](future.name),[a,b]=txt.split("、");
-  VOICE.prepare(txt);
+  const o=r._o,txt=VERDICT[o](future.name),[a,b]=txt.split("、"),say=VERDICT_SAY[o](future.name);
+  VOICE.prepare(say);
   const alive=scene("verdict",`<section class="sc sc-verdict" data-o="${o}">
     <ol class="vd-scale" aria-label="判定の3段階">${["saved","partial","lost"].map(k=>`<li class="${k===o?"is-on":""}">${VERDICT_SHORT[k]}</li>`).join("")}</ol>
     <h2 class="vd-text"><span>${esc(a)}、</span><span>${esc(b)}</span></h2>
@@ -341,7 +343,7 @@ function pageVerdict(r){
   o==="lost"?SND.lose():SND.win(o==="saved");SND.mood(o);FXB.set(o);
   if(o==="lost")setTimeout(()=>{if(alive())document.body.classList.add("desat")},600);
   setNote("ミナトの声");
-  (async()=>{await sleep(800);if(!alive())return;await talk(txt);if(alive())autoNext(2600,()=>pageGap(r))})();
+  (async()=>{await sleep(800);if(!alive())return;await talk(say);if(alive())autoNext(2600,()=>pageGap(r))})();
 }
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
