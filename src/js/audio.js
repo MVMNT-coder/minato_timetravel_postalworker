@@ -206,7 +206,7 @@ const VOICE=(()=>{
   function credit(){const el=$("#vvcredit");if(!el)return;
     const ch=[...new Set([spk,...SPK_DEF.map((_,i)=>storySpk(i))].map(id=>names[id]?.chara).filter(Boolean))];
     el.textContent=ok&&ch.length?`音声：VOICEVOX:${ch.join("、VOICEVOX:")}`:""}
-  const READ=[[/minato/gi,"ミナト"],[/衣類枠/g,"いるいわく"],[/6畳/g,"ろくじょう"]];
+  const READ=[[/minato/gi,"ミナト"],[/衣類枠/g,"いるいわく"],[/6畳/g,"ろくじょう"],[/12畳/g,"じゅうにじょう"],[/（笑）|\(笑\)/g,""],[/〜/g,"ー"]];
   function clean(t){let r=String(t);READ.forEach(([a,b])=>r=r.replace(a,b));return r.replace(/[「」『』]/g,"").replace(/…+/g,"、").replace(/！？|!\?/g,"？")}
   function synth(text,id=spk){
     const key=id+"|"+text;if(cache.has(key))return cache.get(key);

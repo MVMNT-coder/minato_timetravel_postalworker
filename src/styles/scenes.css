@@ -287,3 +287,6 @@ body.desat .scene{filter:grayscale(1) brightness(.85);transition:filter 1.2s}
 .sl-card.is-picked .sl-line{color:var(--c-mute)}
 .sl-title{margin-top:var(--s-2)}
 @media (max-width:820px),(max-aspect-ratio:1/1){.sl-env{max-width:70%}}
+
+/* 開発者画面で空にした文は、場所ごと消す */
+.sl-hint:empty,.rq-hint .t-cap:empty,.ph-note:empty{display:none}

@@ -363,7 +363,9 @@ function pageGap(r){
     if(r._rec)GAL.fly(r._rec);
     await sleep(900);if(!alive())return;
     $("#gpNote").hidden=false;
-    autoNext(4500,pageTitle,tx("gap.btn"));
+    // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ15秒で最初の画面へ戻る
+    const back=setTimeout(()=>alive()&&pageTitle(),15000);cleanup.push(()=>clearTimeout(back));
+    setPush(pressLabel(tx("gap.btn")),()=>{clearTimeout(back);pageSelect()});
   })();
 }
 
