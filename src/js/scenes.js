@@ -23,7 +23,7 @@ function pageTitle(){
         <p class="t-lead route-note" data-in style="--d:900ms">${txHtml("title.route")}</p>
       </div>
       <div class="op-frame" data-frame><p class="op-copy" data-in>${txHtml("title.copy")}</p></div>
-      <div class="op-frame" data-frame data-count><div class="op-count" data-in><span id="opCount"></span><p class="t-lead">${txHtml("title.count")}</p></div></div>
+      <div class="op-frame" data-frame data-count><div class="op-count" data-in><span id="opCount"></span><p class="t-lead" id="opCountT">${txHtml("title.count")}</p></div></div>
     </div>
     <div class="sc-title-foot">
       <p class="t-cap">${txHtml("title.privacy")}<span id="vvcredit"></span></p>
@@ -31,8 +31,8 @@ function pageTitle(){
     </div>
   </section>`,{status:"受付中"});
   VOICE.credit();
-  /* 配達数（スプレッドシートの全員分）。まだ0件のときは、配達数のカードを出さない */
-  const upd=t=>{const n=tallyTotal(t),el=$("#opCount");if(el)el.innerHTML=boxes(String(n).padStart(Math.max(3,String(n).length),"0"))};
+  /* 配達数（スプレッドシートの全員分）。まだ0件のときは、最初の配達を呼びかける文にする */
+  const upd=t=>{const n=tallyTotal(t),el=$("#opCount"),tt=$("#opCountT");if(el)el.innerHTML=boxes(String(n).padStart(Math.max(3,String(n).length),"0"));if(tt)tt.innerHTML=txHtml(n>0?"title.count":"title.countZero")};
   upd(tally);tallyListeners.push(upd);loadTally();cleanup.push(()=>{tallyListeners=tallyListeners.filter(f=>f!==upd)});
   const FRAME=4800,frames=$$("[data-frame]"),stepsEl=$(".op-steps");
   document.documentElement.style.setProperty("--frame",FRAME+"ms");
@@ -44,7 +44,7 @@ function pageTitle(){
   let i=-1;
   const show=()=>{
     if(!alive())return;
-    const list=frames.filter(f=>!f.hasAttribute("data-count")||tallyTotal(tally)>0);
+    const list=frames; // 4枚とも毎回出す（配達数が0でも出す）
     i=(i+1)%list.length;
     stepsEl.innerHTML=list.map((_,k)=>`<li class="${k===i?"is-on":k<i?"is-done":""}"></li>`).join("");
     frames.forEach(f=>f.classList.toggle("is-on",f===list[i]));
