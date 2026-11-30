@@ -36,6 +36,10 @@
 .cta-key::after{content:"";width:.42em;height:.42em;border-radius:50%;background:currentColor;animation:key-press 2.4s var(--ease-inout) infinite}
 @keyframes key-press{0%,70%,100%{transform:scale(1)}80%{transform:scale(.55)}}
 .cta:hover{background:#FF7424}
+/* ボタンを押すまで待つ画面：波打って押す場所を知らせる */
+.cta.is-call{animation:call-cta 1.6s ease-out infinite}
+@keyframes call-cta{0%{box-shadow:0 0 0 0 rgba(255,92,0,.55)}100%{box-shadow:0 0 0 calc(var(--u)*1.6) rgba(255,92,0,0)}}
+@media (prefers-reduced-motion:reduce){.cta.is-call,.rq-btn{animation:none}}
 .cta:active{transform:translateY(2px)}
 .btn-quiet{display:inline-flex;align-items:center;gap:var(--s-2);padding:calc(var(--u)*.9) calc(var(--u)*1.6);background:transparent;border:var(--line);color:var(--c-text);
   font-weight:500;font-size:var(--fs-body);line-height:1;cursor:pointer;transition:border-color var(--t-fast)}

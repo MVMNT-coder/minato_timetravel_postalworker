@@ -27,11 +27,13 @@ const pushEl=$("#push"),nextEl=$("#next"),noteEl=$("#note");
 const pressLabel=v=>EXHIBIT?`ボタンを押して、${v}`:v;
 /* label があるとオレンジのボタンを出す。label が空でも fn があれば、ボタンで先へ進める（表示はしない） */
 function setPush(label,fn){
-  pushAct=fn;
+  pushAct=fn;pushEl.classList.remove("is-call");
   pushEl.hidden=!label;if(label)$("#pushL").textContent=label;
   nextEl.hidden=true;nextEl.removeAttribute("data-auto");
 }
 function clearPush(){setPush(null,null)}
+// ボタンを押すまで待つ画面：オレンジのボタンが波打って「ここを押す」と知らせる
+function callPush(label,fn){setPush(label,fn);pushEl.classList.add("is-call")}
 /* 話している人：声が流れているあいだ、下の段に出す。ボタンを押すと次の読み上げへ進む（talk） */
 function setNote(text){noteEl.hidden=!text;$("#noteL").textContent=text||""}
 /* 自動で次へ：ms 後に fn を呼ぶ。ボタン（物理ボタンも）を押せばすぐ進む。下の線が残り時間 */

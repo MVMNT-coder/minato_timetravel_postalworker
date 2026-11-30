@@ -30,6 +30,8 @@ const TEXT_GROUPS=[
     ["request.label","見出し（画面）","{name}からのお願い"],
     ["request.hintLabel","ヒントの見出し（画面）",""],
     ["request.shelf","棚の案内（画面）","右の棚の物でも、自分の持ち物でもOK。"],
+    ["request.ready","物が決まったら押す合図（画面・ミナトの声）","送る物が決まったら、ボタンを押してね。","minato"],
+    ["request.btn","ボタン","撮影にすすむ"],
     ["request.shelfSay","ミナトの声","右の棚の物でも、自分の持ち物でもいいよ。","minato"]]},
   {page:"8. 撮影",items:[
     ["camera.hint","置き方の案内（画面）","郵送台の上に物を1つ置いてね。"],
