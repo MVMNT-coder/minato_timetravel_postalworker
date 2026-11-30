@@ -12,7 +12,7 @@ const TEXT_GROUPS=[
     ["title.copy","キャッチコピー（改行できます）","今日の常識は、\n未来の不思議。"],
     ["title.count","配達数の下の文（改行できます）","通の配達が、\nこれまでに届きました。"],
     ["title.countZero","配達数がまだ0のときの文（改行できます）","まだ配達はありません。\nきみが、最初の配達人。"],
-    ["title.mqTop","上のオレンジの帯（英語）","SPACETIME POST OFFICE"],
+    ["title.mqTop","上のオレンジの帯（英語）","TIME-SPACE POST OFFICE"],
     ["title.mqBot","下のオレンジの帯（英語）","TODAY'S NORMAL, TOMORROW'S WONDER"],
     ["title.privacy","下の注意書き","撮影した写真と結果は、記録のため保存されます。人の顔が写らないように撮ってください。"]]},
   {page:"2〜3. ミナトの説明",items:[
