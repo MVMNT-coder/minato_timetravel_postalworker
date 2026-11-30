@@ -142,6 +142,7 @@ const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}"${NO_HAND.test(c)?' clas
 function letterPage({page,text,hand,to,sign,next,status,chapter}){
   const sent=sentences(text);
   const alive=scene(page,`<section class="sc sc-letter">
+    <div class="lt-art" id="ltArt"></div>
     <article class="paper letter" data-hand="${hand}">
       ${to?`<p class="paper-to">${esc(to)}</p>`:""}
       <p class="lt-body">${sent.map(s=>`<span class="lt-s">${inkChars(s)}</span>`).join("")}</p>
@@ -149,6 +150,12 @@ function letterPage({page,text,hand,to,sign,next,status,chapter}){
     </article>
   </section>`,{chapter,status});
   document.body.dataset.calm="1";
+  // 左に差出人の世界の絵。右は縦長の便せんで、全文が入る大きさまで文字を小さくする（文字は見えないだけで、場所はとってある）
+  const art=worldArtEl(futureIdx);$("#ltArt").append(art);drawIn(art,40,600);
+  const pp=$(".letter");
+  const fit=()=>{if(!alive())return;pp.style.removeProperty("--fs");let fs=parseFloat(getComputedStyle(pp).fontSize);
+    for(let n=0;n<40&&pp.scrollHeight>pp.clientHeight+1&&fs>14;n++){fs*=.96;pp.style.setProperty("--fs",fs+"px")}};
+  fit();document.fonts?.ready.then(fit); // 手書きの書体が読み込まれたら測り直す
   setNote(`${future.name}の声`);
   (async()=>{
     await sleep(700);
