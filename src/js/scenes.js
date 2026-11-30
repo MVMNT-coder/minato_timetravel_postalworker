@@ -339,6 +339,8 @@ function pagePhoto(r){
 }
 
 /* ---------- 15. 判定：3段階のどれになったかと、理由 ---------- */
+// 判定と「あなたの当たり前」を見せる時間（同封の写真はスタッフ用パネルで変える。既定10秒）
+const SCREEN_MS=10000;
 function outcomeOf(n){return n>=75?"saved":n>=50?"partial":"lost"}
 const VERDICT={saved:n=>tx("verdict.saved",{name:n}),partial:n=>tx("verdict.partial",{name:n}),lost:n=>tx("verdict.lost",{name:n})};
 // 声はミナトが伝え聞いた形で言う（画面の文字は VERDICT のまま）
@@ -356,7 +358,9 @@ function pageVerdict(r){
   o==="lost"?SND.lose():SND.win(o==="saved");SND.mood(o);FXB.set(o);
   if(o==="lost")setTimeout(()=>{if(alive())document.body.classList.add("desat")},600);
   setNote("ミナトの声");
-  (async()=>{await sleep(800);if(!alive())return;await talk(say);if(alive())autoNext(2600,()=>pageGap(r))})();
+  // 判定は10秒見せる（「次へ」で先に進める）
+  const t0=performance.now();
+  (async()=>{await sleep(800);if(!alive())return;await talk(say);if(alive())autoNext(Math.max(2600,SCREEN_MS-(performance.now()-t0)),()=>pageGap(r))})();
 }
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
@@ -372,6 +376,7 @@ function pageGap(r){
     </article>
     <p class="gp-note" id="gpNote" hidden><span class="gp-arrow" aria-hidden="true">←</span>${esc(tx("gap.note"))}</p>
   </section>`,{chapter:4,status:"配達完了"});
+  const t0=performance.now();
   (async()=>{
     setNote("ミナトの声");await sleep(700);if(!alive())return;
     if(line){await ready(line);if(!alive())return;await talk(line);if(!alive())return}
@@ -380,8 +385,8 @@ function pageGap(r){
     if(r._rec&&!r._flown){r._flown=1;GAL.fly(r._rec)} // 戻ってきたときは、もう一度飛ばさない
     await sleep(900);if(!alive())return;
     $("#gpNote").hidden=false;
-    // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ15秒で最初の画面へ戻る
-    const back=setTimeout(()=>alive()&&pageTitle(),15000);cleanup.push(()=>clearTimeout(back));
+    // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ、この画面を10秒見せてから最初の画面へ（ボタンが出てから最低5秒）
+    const back=setTimeout(()=>alive()&&pageTitle(),Math.max(5000,SCREEN_MS-(performance.now()-t0)));cleanup.push(()=>clearTimeout(back));
     setPush(pressLabel(tx("gap.btn")),()=>{clearTimeout(back);clearHist();pageSelect()});
   })();
 }

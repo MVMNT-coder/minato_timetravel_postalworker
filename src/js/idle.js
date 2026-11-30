@@ -2,11 +2,11 @@
 const IDLE=(()=>{
   // 画面ごとの「操作なしで待つ秒数」。自動で進む画面は、止まったときの保険として長めにする。title は対象外
   const LIMIT={intro:60,select:60,arrive:60,letter:90,request:120,camera:60,warp:60,wait:120,reply:90,photo:60,verdict:60,gap:60,error:20};
-  let photo=Number(lsGet("mirai_photo_sec_v5","7"))||7;
+  let photo=Number(lsGet("mirai_photo_sec_v6","10"))||10;
   let since=performance.now(),page="";
   const touch=()=>{since=performance.now()};
   // 想像図を表示する秒数（スタッフ用パネルで変える）
-  const api={touch,photoSec:()=>photo,setPhotoSec(v){photo=v;lsSet("mirai_photo_sec_v5",String(v))}};
+  const api={touch,photoSec:()=>photo,setPhotoSec(v){photo=v;lsSet("mirai_photo_sec_v6",String(v))}};
   if(!EXHIBIT)return api;
   ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,touch,true));
   setInterval(()=>{
