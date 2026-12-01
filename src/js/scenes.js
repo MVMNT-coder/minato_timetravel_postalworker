@@ -343,7 +343,7 @@ async function pageWait(d){
 
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
-  mark(()=>pageReply(r));
+  mark(()=>pageReply(r));VOICE.setExtra(r.yomi);
   letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn")});
 }
 
@@ -408,7 +408,7 @@ function pageVerdict(r){
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
 function pageGap(r){
-  mark(()=>pageGap(r));
+  mark(()=>pageGap(r));VOICE.setExtra(r.yomi);
   const o=r._o,line=r.gap_line||"",lead=tx("gap.lead"),tail=tx(o==="lost"?"gap.tailLost":"gap.tail");
   // 画面の文字をそのまま読む：「あなたの世界では当たり前の、」＋あなたの当たり前＋「それが、2045年ではめずらしい。」
   const say=line?[lead,line,tail].join(""):"";

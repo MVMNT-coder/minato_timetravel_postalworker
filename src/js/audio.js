@@ -206,8 +206,18 @@ const VOICE=(()=>{
   function credit(){const el=$("#vvcredit");if(!el)return;
     const ch=[...new Set([spk,...SPK_DEF.map((_,i)=>storySpk(i))].map(id=>names[id]?.chara).filter(Boolean))];
     el.textContent=ok&&ch.length?`音声：VOICEVOX:${ch.join("、VOICEVOX:")}`:""}
-  const READ=[[/minato/gi,"ミナト"],[/衣類枠/g,"いるいわく"],[/6畳/g,"ろくじょう"],[/12畳/g,"じゅうにじょう"],[/（笑）|\(笑\)/g,""],[/〜/g,"ー"]];
-  function clean(t){let r=String(t);READ.forEach(([a,b])=>r=r.replace(a,b));return r.replace(/[「」『』]/g,"").replace(/…+/g,"、").replace(/！？|!\?/g,"？")}
+  // 読み間違えやすい言葉（固定のセリフと手紙で見つけたもの）。左を右の読みに置き換えてから声にする
+  const READ=[[/minato/gi,"ミナト"],[/衣類枠/g,"いるいわく"],[/6畳/g,"ろくじょう"],[/12畳/g,"じゅうにじょう"],[/（笑）|\(笑\)/g,""],[/〜/g,"ー"],
+    [/着いひん/g,"きいひん"],[/着てる/g,"きてる"],[/着てた/g,"きてた"],[/交わったり/g,"まじわったり"],
+    [/1つ/g,"ひとつ"],[/2つ/g,"ふたつ"],[/3つ/g,"みっつ"],[/1人/g,"ひとり"],[/2人/g,"ふたり"],
+    [/(?<![\u4e00-\u9fff々])物(?![\u4e00-\u9fff々])/g,"もの"]];
+  // 開発者画面の「読み方の辞書」（表記=よみ を1行に1つ）と、AIが返信ごとに付ける読み（yomi）
+  let extra=[];
+  const pairs=list=>(list||[]).filter(p=>p&&p[0]&&p[1]).sort((a,b)=>b[0].length-a[0].length);
+  const userDict=()=>pairs((typeof tx==="function"?tx("read.dict",null):"").split(/\n+/).map(l=>l.split(/[=＝]/).map(s=>s.trim())));
+  function clean(t){let r=String(t);
+    [...userDict(),...extra].forEach(([a,b])=>r=r.split(a).join(b));
+    READ.forEach(([a,b])=>r=r.replace(a,b));return r.replace(/[「」『』]/g,"").replace(/…+/g,"、").replace(/！？|!\?/g,"？")}
   function synth(text,id=spk){
     const key=id+"|"+text;if(cache.has(key))return cache.get(key);
     const p=(async()=>{
@@ -253,6 +263,8 @@ const VOICE=(()=>{
   check();
   return{
     say,stop,
+    // AIが返信に付けた読み（[["表記","よみ"],…]）。返信と「あなたの当たり前」を読む前に入れる
+    setExtra(list){extra=pairs(Array.isArray(list)?list.filter(p=>Array.isArray(p)).map(p=>[String(p[0]),String(p[1])]):[])},
     // 先に音声を作っておき、話し始めの待ちをなくす（作り終わると解決する Promise を返す）
     prepare(text,opt){return ok&&text?synth(text,who(opt).id).then(()=>{},()=>{}):Promise.resolve()},
     status:async()=>{await check();return{ok,base,spk,spkName}},

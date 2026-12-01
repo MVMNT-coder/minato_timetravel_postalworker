@@ -330,6 +330,12 @@ const PROMPT_MISSION = `<role>
     - 「あなたの当たり前」。この物と返信から見えた、2026年の人が当たり前にしていることを、30字以内で言い切る（「〜こと。」で終える）。
     - 参加者が「たしかに、自分はこれを当たり前にしている」と思える、短く印象に残る言葉にする。説教しない。
   </gap_line>
+  <yomi>
+    - 返信は音声合成で読み上げる。reply と gap_line の中で、音声合成が読み間違えやすい言葉を拾い、[表記, ひらがなの読み] の組にする（最大10組）。
+    - 拾うもの：読みが2つ以上ある漢字（方・行った・上手・今日中・一日・人気・十分・大事 など）、関西弁や話し言葉の活用（使てへん・直そ・着いひん など）、数字と助数詞（1着・3本 など）、めずらしい言葉。
+    - 表記は reply か gap_line にそのまま出てくる文字列にする。前後の文字を少し含めて、読みが決まる長さにしてよい（例：["行ったら","いったら"]）。
+    - 読み間違えそうな言葉がなければ空の配列。
+  </yomi>
   <ill_scene>想像図のための場面。2045年の{{NAME}}が、この物を、この世界のどこで、どう使っているか。返信の出来事の一場面。80字以内。顔の細かい描写や文字はいらない。</ill_scene>
   <common>
     - 実在の商品やメーカーを揶揄・否定しない。評価は{{NAME}}の戸惑いや発見として書く。
@@ -358,7 +364,7 @@ const PROMPT_MISSION = `<role>
 
 <output>
 JSONオブジェクトだけを返す。前後に説明を書かない。
-{"item_name":"物の名前（20字以内）","item_facts":"写真から読み取れる特徴（40字以内）","reply":"返信の手紙（110〜140字）","ask":0〜30の整数,"gap":0〜40の整数,"move":0〜30の整数,"score":合計の整数,"reason":"判定の理由（30字以内）","gap_line":"あなたの当たり前（30字以内、〜こと。）","ill_scene":"想像図の場面（80字以内）"}
+{"item_name":"物の名前（20字以内）","item_facts":"写真から読み取れる特徴（40字以内）","reply":"返信の手紙（110〜140字）","ask":0〜30の整数,"gap":0〜40の整数,"move":0〜30の整数,"score":合計の整数,"reason":"判定の理由（30字以内）","gap_line":"あなたの当たり前（30字以内、〜こと。）","ill_scene":"想像図の場面（80字以内）","yomi":[["表記","ひらがなの読み"]]}
 </output>`;
 
 // 引き出しから n 個をランダムに選ぶ
@@ -434,6 +440,11 @@ function normalizeMission_(r) {
   r.reason = String(r.reason || '').trim().slice(0, 70);
   r.gap_line = String(r.gap_line || '').trim().slice(0, 70);
   r.ill_scene = String(r.ill_scene || '').trim().slice(0, 160);
+  // 読み上げ用の読み：本文に出てくる表記だけ、読みはかなだけ
+  const body = reply + r.gap_line;
+  r.yomi = (Array.isArray(r.yomi) ? r.yomi : []).filter(function (p) {
+    return Array.isArray(p) && p.length >= 2 && String(p[0]).length && body.indexOf(String(p[0])) >= 0 && /^[ぁ-ゖァ-ヺー\s、。]+$/.test(String(p[1]));
+  }).slice(0, 12).map(function (p) { return [String(p[0]).slice(0, 20), String(p[1]).slice(0, 40)]; });
   return r;
 }
 
