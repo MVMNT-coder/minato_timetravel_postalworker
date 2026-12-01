@@ -77,9 +77,11 @@ function txScene(cv,img){
    描くAIはスタッフ用パネルで切り替える（claude＝線画のSVG／gemini＝画像。送った物の写真も参考に渡す／off＝描かない） */
 const ILL={
   MODELS:[["gemini-nano-banana-2.1","Nano Banana 2.1（おすすめ）"],["gemini-3.1-flash-image","Nano Banana 2"],["gemini-3.1-flash-lite-image","Nano Banana 2 Lite（速い・安い）"],["gemini-3-pro-image","Nano Banana Pro（高品質・遅い）"]],
-  engine:()=>{const v=lsGet("mirai_illust_engine","claude");return ["claude","gemini","off"].includes(v)?v:"claude"},
+  // 既定は gemini（世界観の画像と同じ絵柄）。claude の線画は、スタッフ用パネルで選んだときだけ。
+  // 以前の既定（claude）が残っている端末でも gemini になるように、保存先の名前を変えた（_v2）
+  engine:()=>{const v=lsGet("mirai_illust_engine_v2","gemini");return ["claude","gemini","off"].includes(v)?v:"gemini"},
   model:()=>lsGet("mirai_gemini_model","gemini-nano-banana-2.1"),
-  set:(k,v)=>lsSet(k==="engine"?"mirai_illust_engine":"mirai_gemini_model",v)
+  set:(k,v)=>lsSet(k==="engine"?"mirai_illust_engine_v2":"mirai_gemini_model",v)
 };
 async function fetchIllust(r,outcome,thumb){
   const eng=ILL.engine();
