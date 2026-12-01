@@ -84,12 +84,14 @@ document.addEventListener("keydown",e=>{
    scene() は、その画面がまだ表示されているかを返す関数（alive）を返す。画面が変わると false になる */
 let SCENE=0;
 // 「次へ」の背景：左から色がゆっくり満ちていく（--p：0〜1、--dur：かける時間）。満ちきると次へ進む目安
-function nextFill(p,ms){nextEl.style.setProperty("--dur",Math.max(0,ms|0)+"ms");nextEl.style.setProperty("--p",p)}
-function nextReset(){nextFill(0,0);getComputedStyle(nextEl,"::before").transform}
-// 今どこまで満ちているか（0〜1）
-function nextNow(){const m=getComputedStyle(nextEl,"::before").transform.match(/matrix\(([^,]+)/);return m?Number(m[1])||0:0}
+// CSSのアニメーションはボタンが隠れているあいだ進まず、出た瞬間に一気に満ちてしまうので、時間から毎フレーム計算する
+let FILL={p0:0,p1:0,t0:0,d:0};
+function nextNow(){const k=FILL.d?Math.min(1,(performance.now()-FILL.t0)/FILL.d):1;return FILL.p0+(FILL.p1-FILL.p0)*k}
+function nextFill(p,ms){FILL={p0:nextNow(),p1:p,t0:performance.now(),d:Math.max(0,ms|0)}}
+function nextReset(){FILL={p0:0,p1:0,t0:0,d:0};nextEl.style.setProperty("--p",0)}
+(function loop(){nextEl.style.setProperty("--p",nextNow().toFixed(4));requestAnimationFrame(loop)})();
 // 今の位置から p まで、ms かけて満ちる
-function nextTo(p,ms){const c=nextNow();nextFill(c,0);getComputedStyle(nextEl,"::before").transform;nextFill(p,ms)}
+const nextTo=nextFill;
 // ページ全体で1回だけ満ちる（読み上げの文ごとには動かさない）。ms＝そのページを見せるおおよその時間
 let pageFilled=false;
 const speechMs=t=>SND.isOn()?String(t).length*150+800:readMs(t);

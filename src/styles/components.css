@@ -47,7 +47,7 @@
 .btn-back{color:var(--c-mute)}
 /* 自動で次へ進むとき：ボタンの下に残り時間の線 */
 #next{isolation:isolate}
-#next::before{content:"";position:absolute;inset:0;z-index:-1;background:#4A4843;transform-origin:left;transform:scaleX(var(--p,0));transition:transform var(--dur,0ms) linear;pointer-events:none}
+#next::before{content:"";position:absolute;inset:0;z-index:-1;background:#4A4843;transform-origin:left;transform:scaleX(var(--p,0));pointer-events:none}
 .btn-quiet[data-auto]{position:relative;overflow:hidden}
 @keyframes auto-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
