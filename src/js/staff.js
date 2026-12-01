@@ -49,7 +49,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="カメラを起動できません："+(e?.name||e?.code||e)}
     fillCams();
   }
-  function close(){el.hidden=true;learning=false;learnBack=false;$("#spV").srcObject=null}
+  function close(){el.hidden=true;learning=false;learnBack=false;$("#spV").srcObject=null;if($("#v"))getCam().catch(()=>{})}
   document.addEventListener("keydown",e=>{
     if(e.ctrlKey&&e.shiftKey&&e.code==="KeyS"){e.preventDefault();staffOpen()?close():open();return}
     if(!staffOpen())return;

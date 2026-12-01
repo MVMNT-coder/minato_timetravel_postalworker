@@ -53,6 +53,9 @@ async function getCam(){
     if(ext&&cur&&ext.deviceId!==cur){releaseCam();try{stream=await openCam(ext.deviceId)}catch(e){stream=await openCam(cur)}}
   }
   stream.getVideoTracks().forEach(t=>t.onended=()=>{stream=null;CAM_ERR="カメラが止まりました"});
+  camAttach();
   return stream;
 }
+// 撮影の画面の映像を、いまのカメラにつなぎ直す（スタッフ用パネルでカメラを切り替えると、前の映像は止まって真っ黒になるため）
+function camAttach(){const v=$("#v");if(v&&stream&&v.srcObject!==stream){v.srcObject=stream;v.play().catch(()=>{})}}
 function camLabel(){return stream?.getVideoTracks()[0]?.label||"未接続"}

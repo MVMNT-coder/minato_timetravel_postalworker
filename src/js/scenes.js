@@ -251,6 +251,10 @@ async function pageCamera(){
       SND.shutter();flash();send(c);
     };
     if(!alive())return;
+    // 映像が止まったら（カメラの切り替え・抜き差し）、開き直してつなぐ
+    const watch=setInterval(()=>{if(!alive()){clearInterval(watch);return}
+      const live=v.srcObject&&v.srcObject.getVideoTracks().some(t=>t.readyState==="live");
+      if(!live)getCam().catch(()=>{});else camAttach()},1500);cleanup.push(()=>clearInterval(watch));
     setStatus("撮影できます");setPush(tx("camera.btn"),shoot);
   }catch(e){
     if(!alive())return;
