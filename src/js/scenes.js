@@ -332,8 +332,13 @@ async function pageWait(d){
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
   $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();
   await sleep(1300);if(!alive())return;
-  // ボタンを押したら返信を読む
-  callPush(tx("wait.btn"),()=>pageReply(res));
+  // ボタンを押したら返信を読む。ボタンは手紙の上に出す（下のボタンは隠す。物理ボタンはそのまま効く）
+  callPush(tx("wait.btn"),()=>pageReply(res));pushEl.hidden=true;
+  const b=document.createElement("button");b.type="button";b.className="cta is-call wt-cta";
+  b.innerHTML=`<span class="cta-key" aria-hidden="true"></span><span>${esc(tx("wait.btn"))}</span>`;
+  b.onclick=firePush;const sc=$(".sc-wait");sc.appendChild(b);
+  const er=$("#wtEnv").getBoundingClientRect(),sr=sc.getBoundingClientRect();
+  b.style.left=(er.left+er.width/2-sr.left)+"px";b.style.top=(er.top+er.height/2-sr.top)+"px";
 }
 
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
