@@ -42,8 +42,8 @@ function autoNext(ms,fn,label="次へ"){
   const t=setTimeout(go,ms);cleanup.push(()=>{done=true;clearTimeout(t)});
   setNote("");setPush(null,go);
   nextEl.textContent=label;nextEl.hidden=false;
-  // 読み上げで満ちたあとはそのまま。まだなら、残りの時間をかけてゆっくり満ちる
-  if(!pageFilled&&Number(nextEl.style.getPropertyValue("--p")||0)<.99)nextFill(1,ms);
+  // いまの位置から、次の画面へ進むちょうどその時に満ちきるように
+  nextTo(1,ms);
   go.cancel=()=>{done=true;clearTimeout(t);clearPush()};
   return go;
 }
@@ -86,10 +86,15 @@ let SCENE=0;
 // 「次へ」の背景：左から色がゆっくり満ちていく（--p：0〜1、--dur：かける時間）。満ちきると次へ進む目安
 function nextFill(p,ms){nextEl.style.setProperty("--dur",Math.max(0,ms|0)+"ms");nextEl.style.setProperty("--p",p)}
 function nextReset(){nextFill(0,0);getComputedStyle(nextEl,"::before").transform}
+// 今どこまで満ちているか（0〜1）
+function nextNow(){const m=getComputedStyle(nextEl,"::before").transform.match(/matrix\(([^,]+)/);return m?Number(m[1])||0:0}
+// 今の位置から p まで、ms かけて満ちる
+function nextTo(p,ms){const c=nextNow();nextFill(c,0);getComputedStyle(nextEl,"::before").transform;nextFill(p,ms)}
 // ページ全体で1回だけ満ちる（読み上げの文ごとには動かさない）。ms＝そのページを見せるおおよその時間
 let pageFilled=false;
 const speechMs=t=>SND.isOn()?String(t).length*150+800:readMs(t);
-function pageFill(ms){pageFilled=true;nextReset();nextFill(1,ms)}
+// 読み上げのあいだは9割まで（声が長引いても先に満ちきらない）。残りは autoNext が進む時間ぴったりで満たす
+function pageFill(ms){pageFilled=true;nextReset();nextFill(.9,ms)}
 function render(html){
   clearPush();setNote("");VOICE.stop();nextReset();pageFilled=false;
   if(unmountFig){unmountFig();unmountFig=null}
