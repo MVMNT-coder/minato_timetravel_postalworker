@@ -69,7 +69,8 @@ const TEXT_GROUPS=[
     ["gap.tail","当たり前のあとの文（画面・声）","それが、2045年ではめずらしい。"],
     ["gap.tailLost","変わらなかったときのあとの文（画面・声）","それは、2045年でも同じだった。"],
     ["gap.note","左の画面への案内（画面）","詳しいレポートは、左の画面にお届けするよ。"],
-    ["gap.btn","ボタン","別の未来の手紙を読む？"]]}
+    ["gap.btn","ボタン","別の未来の手紙を読む？"],
+    ["gap.restart","最初に戻るボタン","最初から"]]}
 ];
 // 未来ごと（stories.js の FUTURES が既定値）
 FUTURES.forEach((f,i)=>TEXT_GROUPS.push({page:`未来：${f.key}（${f.name}）`,items:[

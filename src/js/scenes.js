@@ -435,6 +435,9 @@ function pageGap(r){
     // ボタンを押すと、別の未来を選ぶ画面へ。押されなければ、この画面を10秒見せてから最初の画面へ（ボタンが出てから最低5秒）
     const back=setTimeout(()=>alive()&&pageTitle(),Math.max(5000,SCREEN_MS-(performance.now()-t0)));cleanup.push(()=>clearTimeout(back));
     setPush(tx("gap.btn"),()=>{clearTimeout(back);clearHist();pageSelect()});
+    // 「最初から」：待機画面に戻る（押しボタンは「別の未来」のまま）
+    const top=document.createElement("button");top.type="button";top.className="btn-quiet gp-top";top.textContent=tx("gap.restart");
+    top.onclick=()=>{clearTimeout(back);clearHist();pageTitle()};pushEl.after(top);cleanup.push(()=>top.remove());
   })();
 }
 
