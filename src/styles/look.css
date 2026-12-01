@@ -104,3 +104,17 @@
 .gp-line{letter-spacing:-.03em;font-weight:700}
 .gp-tail{margin:var(--s-2) 0 0;font-size:var(--fs-h2);font-weight:700;color:var(--c-signal);letter-spacing:-.02em}
 .sc-gap[data-o="lost"] .gp-tail{color:var(--c-mute)}
+
+/* ---- ミナトの説明：左に説明の絵（ゆっくりズーム）、右にミナト（小さく）とセリフ ---- */
+.sc-minato.has-art{align-items:center}
+.sc-minato.has-art .mi-art{grid-column:1/8;position:relative;aspect-ratio:4/3;width:100%;max-height:100%;overflow:hidden;background:#000;border:var(--line);animation:fade-in .8s ease both}
+.sc-minato.has-art .mi-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%;animation:kb 24s linear forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.12)}}
+.sc-minato.has-art .mi-body{grid-column:8/-1}
+.sc-minato.has-art .mi-meta{justify-content:space-between;align-items:center}
+.mi-who{display:flex;align-items:center;gap:var(--s-2)}
+.mi-fig--s{width:calc(var(--u)*6.4);margin:0}
+.mi-fig--s .fig{max-height:none}
+.sc-minato.has-art .mi-line{font-size:calc(var(--fs-h2)*1.02);line-height:1.5}
+@media (max-width:820px),(max-aspect-ratio:1/1){.sc-minato.has-art .mi-art,.sc-minato.has-art .mi-body{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.sc-minato.has-art .mi-art img{animation:none}}

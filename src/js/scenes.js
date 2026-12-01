@@ -58,11 +58,16 @@ function pageTitle(){
 }
 
 /* ---------- 2〜3. ミナトが話す画面：左にミナト、右にセリフ1つ ---------- */
-function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
+// 説明の絵：同じ絵が続く画面では、ゆっくりのズームを途中から続ける（画面が変わっても絵が跳ねない）
+const KB={};
+function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0,art=""}){
   const two=n=>String(n).padStart(2,"0");
-  const alive=scene(page,`<section class="sc sc-minato">
-    <figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>
-    <div class="mi-body"><div class="mi-meta"><span></span>${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
+  if(art&&KB[art]===undefined)KB[art]=performance.now();
+  const kb=art?((performance.now()-KB[art])/1000).toFixed(2):0;
+  const alive=scene(page,`<section class="sc sc-minato${art?" has-art":""}">
+    ${art?`<div class="mi-art"><img src="${art}" alt="" style="animation-delay:-${kb}s"></div>`:""}
+    ${art?"":`<figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>`}
+    <div class="mi-body"><div class="mi-meta">${art?`<span class="mi-who"><figure class="mi-fig mi-fig--s">${FIG_HTML}</figure><span class="t-cap">${esc(tx("intro.who"))}</span></span>`:"<span></span>"}${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
     <p class="mi-line" id="line"><span class="cur"></span></p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
@@ -81,7 +86,11 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0}){
 function pageIntro(){
   const IN=introLines();IN.forEach(l=>VOICE.prepare(l));VOICE.prepare(tx("select.say"));FUTURES.forEach(f=>VOICE.prepare(f.key+"未来"));
   if(!IN.length)return pageSelect();
-  const step=k=>{mark(()=>step(k));pageMinato({page:"intro",line:IN[k],idx:k+1,total:IN.length,next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000})};
+  // 説明の絵：最後の文＝物を送る、その前＝手紙が届く、それより前＝時空郵便局の窓口
+  const ART={counter:"assets/intro/counter.jpg",letters:"assets/intro/letters.jpg",send:"assets/intro/send.jpg"};
+  const artOf=k=>{const n=IN.length;return k===n-1?ART.send:(k===n-2&&n>=3)?ART.letters:ART.counter};
+  Object.keys(KB).forEach(k=>delete KB[k]);
+  const step=k=>{mark(()=>step(k));pageMinato({page:"intro",line:IN[k],idx:k+1,total:IN.length,art:artOf(k),next:k<IN.length-1?()=>step(k+1):pageSelect,hold:k<IN.length-1?700:1000})};
   step(0);
 }
 
