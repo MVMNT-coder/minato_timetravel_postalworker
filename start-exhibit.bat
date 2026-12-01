@@ -15,13 +15,16 @@ set "URL=https://mvmnt-coder.github.io/minato_timetravel_postalworker/index.html
 set "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 set "SUB_X=-1920"
+rem カメラ：Windowsで一部のカメラ（ソニーなど）が NotReadableError で開けないため、カメラの読み込み方を DirectShow に切り替える
+rem （Chromeがすでに開いていると効かない。Chromeを全部閉じてから、このファイルを実行する）
+set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
 
 rem サブ画面（左）：配達レポート
-start "" "%CHROME%" --new-window --window-position=%SUB_X%,0 --window-size=1920,1080 --start-fullscreen "%URL%?view=archive"
+start "" "%CHROME%" %CAMFIX% --new-window --window-position=%SUB_X%,0 --window-size=1920,1080 --start-fullscreen "%URL%?view=archive"
 timeout /t 3 /nobreak >nul
 
 rem メイン画面：体験（展示モード）
-start "" "%CHROME%" --new-window --window-position=0,0 --window-size=1920,1080 --start-fullscreen --autoplay-policy=no-user-gesture-required "%URL%?exhibit=1"
+start "" "%CHROME%" %CAMFIX% --new-window --window-position=0,0 --window-size=1920,1080 --start-fullscreen --autoplay-policy=no-user-gesture-required "%URL%?exhibit=1"
 
 rem ウィンドウが思った画面に出ないとき：
 rem   そのウィンドウを選んで Windows + Shift + ← または → で画面を移し、F11 で全画面にする
