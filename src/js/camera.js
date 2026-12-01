@@ -5,26 +5,54 @@ function stopCam(){if(!EXHIBIT)releaseCam()}
 
 async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput")}catch{return[]}}
 const BUILTIN=/integrated|built-?in|facetime|内蔵|front|back camera/i;
+let CAM_ERR="",CAM_INFO="";
+const camErrName=e=>e?.name||e?.code||String(e||"");
+// Windows では、カメラが対応していない大きさを頼むと起動に失敗したり、すぐ止まったりする（ソニーのカメラなど）。
+// 大きさを 1080p → 720p → 指定なし の順に下げて試す。ほかのアプリが使っていて開けないとき（NotReadableError）は少し待ってもう一度。
+const CAM_SIZES=[{width:{ideal:1920},height:{ideal:1080}},{width:{ideal:1280},height:{ideal:720}},{}];
+async function openCam(id){
+  let last=null;
+  for(const size of CAM_SIZES){
+    for(let tryNo=0;tryNo<2;tryNo++){
+      let s=null;
+      try{
+        s=await navigator.mediaDevices.getUserMedia({video:id?{...size,deviceId:{exact:id}}:{...size,facingMode:"environment"},audio:false});
+        // 開いた直後に止まっていないか確かめる
+        await sleep(400);
+        const t=s.getVideoTracks()[0];
+        if(!t||t.readyState!=="live")throw {name:"TrackEnded"};
+        const st=t.getSettings();CAM_INFO=`${st.width||"?"}×${st.height||"?"}`;CAM_ERR="";
+        return s;
+      }catch(e){
+        if(s)s.getTracks().forEach(t=>t.stop());
+        last=e;CAM_ERR=camErrName(e);
+        if(e?.name==="NotAllowedError")throw e;      // 許可されていない：試しても同じ
+        if(e?.name==="NotReadableError"||e?.name==="AbortError"){await sleep(900);continue}
+        break; // 大きさが合わない・すぐ止まった：次の大きさへ
+      }
+    }
+  }
+  throw last||{name:"NotReadableError"};
+}
 async function getCam(){
   if(stream&&stream.getVideoTracks().some(t=>t.readyState==="live"))return stream;
   if(!navigator.mediaDevices?.getUserMedia)throw {code:"no_api"};
   let id=lsGet("mirai_cam_id","");
   if(!id){const ext=(await listCams()).find(c=>c.label&&!BUILTIN.test(c.label));if(ext)id=ext.deviceId}
-  const base={width:{ideal:1920},height:{ideal:1080}};
-  try{stream=await navigator.mediaDevices.getUserMedia({video:id?{...base,deviceId:{exact:id}}:{...base,facingMode:"environment"},audio:false})}
+  try{stream=await openCam(id)}
   catch(e){
-    if(!id)throw e;
-    // 登録したカメラが見つからないときは、使えるカメラで開く
-    stream=await navigator.mediaDevices.getUserMedia({video:base,audio:false});
+    if(!id||e?.name==="NotAllowedError")throw e;
+    // 登録したカメラで開けないときは、使えるカメラで開く
+    const saved=CAM_ERR;
+    try{stream=await openCam("")}catch(e2){CAM_ERR=saved;throw e}
   }
   // 初回の許可後はカメラ名が取れるので、外部カメラがあれば切り替える
   if(!lsGet("mirai_cam_id","")){
     const cur=stream.getVideoTracks()[0]?.getSettings().deviceId;
     const ext=(await listCams()).find(c=>c.label&&!BUILTIN.test(c.label));
-    if(ext&&cur&&ext.deviceId!==cur){releaseCam();return getCam2(ext.deviceId)}
+    if(ext&&cur&&ext.deviceId!==cur){releaseCam();try{stream=await openCam(ext.deviceId)}catch(e){stream=await openCam(cur)}}
   }
-  stream.getVideoTracks().forEach(t=>t.onended=()=>{stream=null});
+  stream.getVideoTracks().forEach(t=>t.onended=()=>{stream=null;CAM_ERR="カメラが止まりました"});
   return stream;
 }
-async function getCam2(id){stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},deviceId:{exact:id}},audio:false});return stream}
 function camLabel(){return stream?.getVideoTracks()[0]?.label||"未接続"}

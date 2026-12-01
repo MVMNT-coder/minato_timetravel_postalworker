@@ -255,7 +255,7 @@ async function pageCamera(){
   }catch(e){
     if(!alive())return;
     const why=e?.name==="NotAllowedError"?"カメラの使用が許可されていません。":e?.name==="NotFoundError"||e?.name==="OverconstrainedError"?"カメラが見つかりません。":"カメラを起動できませんでした。";
-    $("#cam").insertAdjacentHTML("beforeend",`<div class="cm-none"><p class="t-lead">${why}</p><p class="t-body">USBカメラの接続を確認してください。${EXHIBIT?"（スタッフ：Ctrl+Shift+S）":"写真を選んで送ることもできます。"}</p></div>`);
+    $("#cam").insertAdjacentHTML("beforeend",`<div class="cm-none"><p class="t-lead">${why}</p><p class="t-body">USBカメラの接続を確認してください。${EXHIBIT?"（スタッフ：Ctrl+Shift+S）":"写真を選んで送ることもできます。"}</p><p class="t-cap">${esc(CAM_ERR||camErrName(e))}</p></div>`);
     setStatus("カメラが使えません");
     if(EXHIBIT)setPush(pressLabel("もう一度ためす"),pageCamera);
     else{const pick=()=>{fileIn.click();setPush("写真を選ぶ",pick)};setPush("写真を選ぶ",pick)}

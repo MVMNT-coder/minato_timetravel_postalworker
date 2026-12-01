@@ -41,7 +41,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
   async function fillCams(){
     const cams=await listCams(),sel=$("#spCam"),cur=stream?.getVideoTracks()[0]?.getSettings().deviceId||lsGet("mirai_cam_id","");
     sel.innerHTML=cams.map((c,i)=>`<option value="${esc(c.deviceId)}"${c.deviceId===cur?" selected":""}>${esc(c.label||"カメラ "+(i+1))}</option>`).join("")||"<option>カメラが見つかりません</option>";
-    $("#spCamSt").textContent=`使用中：${camLabel()}　／　見つかったカメラ：${cams.length}台`;
+    const why={NotReadableError:"ほかのアプリやウィンドウがカメラを使っている可能性があります（Zoom、カメラアプリ、Imaging Edge Webcam、別のChromeなど）。閉じてから「このカメラを使う」を押してください",NotAllowedError:"Chromeでカメラが許可されていません",OverconstrainedError:"このカメラで使える大きさがありません",NotFoundError:"カメラが見つかりません",TrackEnded:"開いた直後に止まりました（USBケーブル・カメラのUSB設定を確認）"};
+    $("#spCamSt").textContent=`使用中：${camLabel()}${stream&&CAM_INFO?`（${CAM_INFO}）`:""}　／　見つかったカメラ：${cams.length}台`+(!stream&&CAM_ERR?`　／　失敗：${CAM_ERR}${why[CAM_ERR]?`：${why[CAM_ERR]}`:""}`:"");
   }
   async function open(){
     el.hidden=false;keysUI();fillVoice();fillIll?.();
