@@ -111,7 +111,7 @@ function setChapter(n){
 }
 function setStatus(t){$("#barStatus").textContent=t}
 function scene(page,html,{chapter=0,status="2045年と通信中"}={}){
-  const alive=render(html);card.dataset.page=page;setChapter(chapter);setStatus(status);
+  const alive=render(html);card.dataset.page=page;if(typeof LITE!=="undefined")LITE.page(page);setChapter(chapter);setStatus(status);
   $(".stage.app").classList.toggle("is-title",page==="title");
   return alive;
 }

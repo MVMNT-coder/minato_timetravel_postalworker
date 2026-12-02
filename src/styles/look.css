@@ -126,3 +126,11 @@
 /* あなたの当たり前：カードが飛んだあとの案内は画面の真ん中に */
 .sc-gap{position:relative}
 .sc-gap .gp-note{position:absolute;inset:0;justify-content:center;text-align:center}
+
+/* ---- 光の演出（light.js）：画面全体に重ねる光の層。押せる物の邪魔をしない ---- */
+#lite{position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none}
+.lite-white{position:fixed;inset:0;z-index:50;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fff 0%,#fff 35%,#ffd9b8 100%);opacity:0;animation:lite-white 1.6s ease-out forwards}
+@keyframes lite-white{0%{opacity:0}12%{opacity:var(--a,.9)}100%{opacity:0}}
+/* 光の層より手前に、ボタンを出す（暗くしてもボタンは見える） */
+body:not(.fxmode) .foot .act{position:relative;z-index:46}
+body:not(.fxmode) .wt-cta{z-index:46}

@@ -24,6 +24,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
         <label>Geminiのモデル <select id="spGm"></select></label><button id="spGmTest">Geminiでテスト</button></div>
       <div class="sp-st" id="spIllSt">確認中…</div><img id="spGmImg" alt="" hidden style="max-width:240px;margin-top:8px;border:var(--line)"></section>
     <section><h3>展示モード</h3><div class="sp-st">今：<b>${EXHIBIT?"ON":"OFF"}</b>（URLに ?exhibit=1／?exhibit=0 を付けても切り替え可）</div></section>
+    <section><h3>光の演出（画面全体）</h3><div class="sp-row"><label>強さ <select id="spLite">${[[1,"強い（100%）"],[.7,"ふつう（70%）"],[.4,"弱い（40%）"],[0,"切る"]].map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></label>
+      <button id="spLiteTest">光を順番にテスト</button></div><div class="sp-st">転送の光の筋、手紙を読むときの暗さ、待つあいだの明滅、判定の光。点滅は1秒に3回より遅くしています。</div></section>
     <section><h3>演出ありモード（外周の演出）</h3><div class="sp-st">今：<b>${FXMODE?"ON":"OFF"}</b>（URLに ?fx=1／?fx=0 を付けても切り替え可）</div>
       <div class="sp-row"><button id="spFx">${FXMODE?"OFFにする":"ONにする"}</button>
       <label>外周の幅（片側） <select id="spFxM">${[3,5,8,10,12,15].map(v=>`<option value="${v}">${v}%</option>`).join("")}</select></label>
@@ -108,6 +110,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     }catch(e){st.textContent="失敗："+String(e.message||e).slice(0,200)}
   };
   $("#spRes").value=String(IDLE.photoSec());$("#spRes").onchange=e=>IDLE.setPhotoSec(Number(e.target.value));
+  {const sl=$("#spLite"),v=LITE.power();sl.value=String([1,.7,.4,0].reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a));sl.onchange=()=>LITE.setPower(Number(sl.value));
+   $("#spLiteTest").onclick=async()=>{close();for(const [m,ms] of [["warp",5000],["arrive",2500],["read",2500],["pulse",4000],["saved",4000],["partial",3000],["lost",3500]]){LITE.set(m,{force:true});if(m==="arrive")LITE.whiteout();await sleep(ms)}LITE.page(card.dataset.page)}}
   $("#spFx").onclick=()=>{lsSet("mirai_fx",FXMODE?"0":"1");if(!FXMODE)lsSet("mirai_exhibit","1");location.href=location.pathname};
   $("#spFxM").value=String(FXB.margin());
   $("#spFxM").onchange=e=>FXB.setMargin(Number(e.target.value));

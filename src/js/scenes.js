@@ -310,14 +310,14 @@ async function pageWarp(d){
       <div class="wp-year"><span class="t-cap">いま通過している年</span><span class="boxes boxes--year" id="yr">${"2026".split("").map(c=>`<b>${c}</b>`).join("")}</span></div></div>
     <div class="wp-stage"><canvas id="txc"></canvas></div>
   </section>`,{chapter:3,status:"2045年へ送信中"});
-  FXB.set("warp");
+  FXB.set("warp");LITE.set("warp",{sec:5,force:true});
   const sc=txScene($("#txc"),d.img);cleanup.push(sc.stop);
   const stopW=SND.warp();cleanup.push(stopW);
   const t0=performance.now(),A_SEC=5,yb=[...$("#yr").children];
   const setYear=y=>String(y).split("").forEach((c,i)=>{if(yb[i].textContent!==c)yb[i].textContent=c});
   const ci=setInterval(()=>{const p=Math.min(.999,(performance.now()-t0)/(A_SEC*1000));setYear(2026+Math.floor(p*(YEAR-2026)))},60);cleanup.push(()=>clearInterval(ci));
   await sleep(A_SEC*1000);if(!alive())return;
-  clearInterval(ci);stopW();flash();SND.arrive();FXB.set("scan");sc.arrive();
+  clearInterval(ci);stopW();LITE.power()>0?LITE.whiteout():flash();LITE.set("arrive");SND.arrive();FXB.set("scan");sc.arrive();
   setYear(YEAR);$("#yr").classList.add("is-arrived");
   $("#st").textContent=tx("warp.done",{name:future.name});setStatus("2045年に到着");
   await sleep(1800);if(!alive())return;
@@ -334,7 +334,7 @@ async function pageWait(d){
   const {res,err}=await d.job.p;if(!alive())return;
   if(err||!res)return fail(err);
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
-  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();
+  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();LITE.set("arrive");
   await sleep(1300);if(!alive())return;
   // ボタンを押したら返信を読む。ボタンは手紙の上に出す（下のボタンは隠す。物理ボタンはそのまま効く）
   callPush(tx("wait.btn"),()=>pageReply(res));pushEl.hidden=true;
@@ -365,10 +365,10 @@ function pagePhoto(r){
     if(!alive()||shown||!art)return;shown=true;
     const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";box.insertAdjacentHTML("afterbegin",`<div class="ill-out" id="inPh"></div>`);
     const a=art.cloneNode?art.cloneNode(true):art;$("#inPh").append(a);if(a.tagName!=="IMG")drawIn(a,45,700);
-    $(".ph-cap").classList.remove("is-wait");cap(tx("photo.cap"),tx("photo.note"));setStatus("写真が届きました");
+    $(".ph-cap").classList.remove("is-wait");cap(tx("photo.cap"),tx("photo.note"));setStatus("写真が届きました");LITE.set("arrive");
   };
   // 想像図が間に合わなければ、差出人の世界の絵を出す（想像図はあとで左の画面に届く）
-  const fallback=()=>{if(!alive()||shown)return;const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";const art=worldArtEl(futureIdx);box.append(art);drawIn(art,50,800);
+  const fallback=()=>{if(!alive()||shown)return;const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";const art=worldArtEl(futureIdx);box.append(art);drawIn(art,50,800);LITE.set("none");
     $(".ph-cap").classList.remove("is-wait");cap(tx("photo.fbCap",{name:future.name}),tx("photo.fbNote"))};
   // 写真を見せる時間は、スタッフ用パネルで変えられる（既定10秒）
   const showFor=()=>{nextReset();pageFilled=false;autoNext(IDLE.photoSec()*1000,()=>pageVerdict(r))};
@@ -377,7 +377,7 @@ function pagePhoto(r){
   const WAIT=25000;
   const box=$("#ill");box.classList.add("is-waiting");box.append(worldArtEl(futureIdx));
   box.insertAdjacentHTML("beforeend",`<div class="ph-wait" aria-hidden="true"><i></i><i></i><i></i></div>`);
-  $(".ph-cap").classList.add("is-wait");cap(tx("photo.waitCap"),tx("photo.waitNote"));setStatus("写真を探しています");
+  $(".ph-cap").classList.add("is-wait");cap(tx("photo.waitCap"),tx("photo.waitNote"));setStatus("写真を探しています");LITE.set("pulse");
   setPush(null,()=>pageVerdict(r));nextEl.textContent=tx("photo.waitSkip");nextEl.hidden=false;nextFill(1,WAIT);
   const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);fallback();showFor()};
   const t=setTimeout(giveUp,WAIT);cleanup.push(()=>clearTimeout(t));
@@ -401,7 +401,7 @@ function pageVerdict(r){
     <h2 class="vd-text"><span>${esc(a)}</span>${b?`<span>${esc(b)}</span>`:""}</h2>
     ${r.reason?`<p class="vd-reason">${esc(r.reason)}</p>`:""}
   </section>`,{chapter:4,status:"判定"});
-  o==="lost"?SND.lose():SND.win(o==="saved");SND.mood(o);FXB.set(o);
+  o==="lost"?SND.lose():SND.win(o==="saved");SND.mood(o);FXB.set(o);LITE.set(o);
   if(o==="lost")setTimeout(()=>{if(alive())document.body.classList.add("desat")},600);
   setNote("ミナトの声");
   // 判定は10秒見せる（「次へ」で先に進める）
