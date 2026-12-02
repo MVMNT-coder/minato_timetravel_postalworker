@@ -46,7 +46,7 @@ const TEXT_GROUPS=[
     ["warp.done","届いたとき（画面）","届けたよ。"],
     ["wait.wait","待っているとき（画面）","いま、こっちで開封してる"],
     ["wait.btn","手紙を開けるボタン","手紙を開ける"],
-    ["wait.done","返事が来たとき（画面）","{name}さんが、返事をくれるって。送るね。"]]},
+    ["wait.done2","返事が来たとき（画面。{item}は送った物の名前）","{item}、ちゃんと届いたって。{name}さんが、返事をくれるよ。"]]},
   {page:"11. 返信",items:[
     ["reply.to","宛名","2026年の、あなたへ"],
     ["reply.btn","読み終わったあとのボタン","同封の写真を見る"],
@@ -76,14 +76,14 @@ const TEXT_GROUPS=[
   {page:"読み方の辞書（声）",items:[
     ["read.dict","読み間違えた言葉を、正しい読みで登録（1行に1つ「表記=よみ」。例：方向=ほうこう）",""]]}
 ];
-// 未来ごと（stories.js の FUTURES が既定値）
+// 未来ごと（stories.js の FUTURES が既定値）。手紙・お願い・ヒントは 2026-12-03 に書き直し、キーを …2 に変えた（以前の上書きに隠れないように）
 FUTURES.forEach((f,i)=>TEXT_GROUPS.push({page:`未来：${f.key}（${f.name}）`,items:[
   [`f${i}.title`,"未来の名前",f.title],
   [`f${i}.line`,"未来の一行説明",f.line],
   [`f${i}.work`,"仕事の言い方（手紙が届く画面の声で使う）",["物流センターで働いてる","リペア工房で働いてる","オンライン大学に通ってる"][i]||f.job],
-  [`f${i}.letter`,"手紙（差出人の声で1文ずつ読む）",f.letter.join(""),"story:"+i],
-  [`f${i}.request`,"お願い（差出人の声。最初の「、」で改行）",f.request,"story:"+i],
-  [`f${i}.hint`,"選び方のヒント（画面）",f.hint]]}));
+  [`f${i}.letter2`,"手紙（差出人の声で1文ずつ読む）",f.letter.join(""),"story:"+i],
+  [`f${i}.request2`,"お願い（差出人の声。最初の「、」で改行）",f.request,"story:"+i],
+  [`f${i}.hint2`,"選び方のヒント（画面）",f.hint]]}));
 
 const TEXT_DEF={};TEXT_GROUPS.forEach(g=>g.items.forEach(([k,,v])=>TEXT_DEF[k]=v));
 let TEXT_OVR={};try{TEXT_OVR=JSON.parse(localStorage.getItem(TEXT_LS)||"{}")||{}}catch{TEXT_OVR={}}
@@ -112,9 +112,9 @@ function introLines(){const n=(typeof tally!=="undefined"?tallyTotal(tally):0)+1
 // 未来ごとの上書きを FUTURES に反映する（手紙は1つの文字列にまとめる）
 function applyFutureTexts(){
   FUTURES.forEach((f,i)=>{
-    f.title=tx(`f${i}.title`);f.line=tx(`f${i}.line`);f.hint=tx(`f${i}.hint`);
-    f.letter=[tx(`f${i}.letter`)];
-    f.request=tx(`f${i}.request`);
+    f.title=tx(`f${i}.title`);f.line=tx(`f${i}.line`);f.hint=tx(`f${i}.hint2`);
+    f.letter=[tx(`f${i}.letter2`)];
+    f.request=tx(`f${i}.request2`);
     const c=f.request.indexOf("、");f.rql=c>0&&c<f.request.length-1?[f.request.slice(0,c+1),f.request.slice(c+1)]:[f.request];
   });
 }

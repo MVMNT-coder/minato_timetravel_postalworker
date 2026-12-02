@@ -339,7 +339,7 @@ async function pageWait(d){
   if(err||!res)return fail(err);
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
   $("#wtAnim").classList.add("is-out");await sleep(500);if(!alive())return;
-  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();LITE.set("arrive");
+  $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done2",{name:future.name,item:res.item_name&&res.item_name!=="よくわからない物"?res.item_name:"送った物"});SND.tick();LITE.set("arrive");
   await sleep(1300);if(!alive())return;
   // ボタンを押したら返信を読む。ボタンは手紙の上に出す（下のボタンは隠す。物理ボタンはそのまま効く）
   callPush(tx("wait.btn"),()=>pageReply(res));pushEl.hidden=true;

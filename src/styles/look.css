@@ -140,3 +140,5 @@ body:not(.fxmode) .wt-cta{z-index:46}
 .wt-anim{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:min(64%,calc(var(--u)*92));aspect-ratio:16/9;overflow:hidden;border:var(--line);background:#000;animation:fade-in .8s ease both;transition:opacity .5s ease,transform .5s ease}
 .wt-anim video{width:100%;height:100%;object-fit:cover;display:block}
 .wt-anim.is-out{animation:none;opacity:0;transform:translate(-50%,-50%) scale(.96)}
+/* 手紙の便せん：文節で折り返すと行末に大きな空きができるので、ふつうに詰めて折り返す */
+.letter .lt-body{word-break:normal;line-break:strict}
