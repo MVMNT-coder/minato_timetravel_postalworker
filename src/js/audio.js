@@ -218,11 +218,11 @@ const VOICE=(()=>{
   function clean(t){let r=String(t);
     [...userDict(),...extra].forEach(([a,b])=>r=r.split(a).join(b));
     READ.forEach(([a,b])=>r=r.replace(a,b));return r.replace(/[「」『』]/g,"").replace(/…+/g,"、").replace(/！？|!\?/g,"？")}
-  function synth(text,id=spk){
-    const key=id+"|"+text;if(cache.has(key))return cache.get(key);
+  function synth(text,id=spk,speed=1.1){
+    const key=id+"|"+speed+"|"+text;if(cache.has(key))return cache.get(key);
     const p=(async()=>{
       const q=await fetch(`${base}/audio_query?speaker=${id}&text=${encodeURIComponent(clean(text))}`,{method:"POST"});if(!q.ok)throw new Error("audio_query "+q.status);
-      const qj=await q.json();qj.speedScale=1.1;qj.intonationScale=1.2;qj.prePhonemeLength=.05;qj.postPhonemeLength=.1;
+      const qj=await q.json();qj.speedScale=speed;qj.intonationScale=1.2;qj.prePhonemeLength=.05;qj.postPhonemeLength=.1;
       const r=await fetch(`${base}/synthesis?speaker=${id}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(qj)});if(!r.ok)throw new Error("synthesis "+r.status);
       return URL.createObjectURL(await r.blob());
     })();
@@ -233,16 +233,18 @@ const VOICE=(()=>{
   // 話し終わりを知らせる（say は話し終わると解決する Promise を返す。止めたときも解決する）
   let endFn=null;
   function endNow(){const f=endFn;endFn=null;if(f)f()}
-  function browserSay(text,my,pitch=1.05){
+  function browserSay(text,my,pitch=1.05,slow=false){
     if(!("speechSynthesis" in window))return endNow();
-    const u=new SpeechSynthesisUtterance(clean(text));u.lang="ja-JP";u.rate=1.08;u.pitch=pitch;u.volume=Math.min(1,vol);
+    const u=new SpeechSynthesisUtterance(clean(text));u.lang="ja-JP";u.rate=slow?.9:1.08;u.pitch=pitch;u.volume=Math.min(1,vol);
     const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ja"));if(v)u.voice=v;
     u.onstart=()=>SND.duck(.35);u.onend=u.onerror=()=>{if(my===token){SND.duck(1);endNow()}};
     speechSynthesis.speak(u);
   }
   function stop(){token++;if(cur){cur.pause();cur=null}try{speechSynthesis.cancel()}catch{}SND.duck(1);endNow()}
   // opt.story に世界の番号を渡すと、その世界の差出人の声で話す（渡さなければ minato の声）
-  const who=opt=>opt&&opt.story!=null?{id:storySpk(opt.story),pitch:PITCH[opt.story]??1}:{id:spk,pitch:1.05};
+  // opt.slow：ゆっくり読む（返信の手紙。意味を考えながら聞けるように）
+  const SPEED=1.1,SLOW=.92;
+  const who=opt=>Object.assign(opt&&opt.story!=null?{id:storySpk(opt.story),pitch:PITCH[opt.story]??1}:{id:spk,pitch:1.05},{speed:opt&&opt.slow?SLOW:SPEED,slow:!!(opt&&opt.slow)});
   function say(text,opt){
     stop(); // 前の声を止めてから話す（二重に再生しない）
     const p=new Promise(r=>endFn=r);run(text,who(opt));return p;
@@ -252,13 +254,13 @@ const VOICE=(()=>{
     const my=token;
     if(ok===null)await check();
     if(my!==token)return;
-    if(!ok)return browserSay(text,my,w.pitch);
+    if(!ok)return browserSay(text,my,w.pitch,w.slow);
     try{
-      const url=await synth(text,w.id);if(my!==token)return;
+      const url=await synth(text,w.id,w.speed);if(my!==token)return;
       const a=new Audio(url);a.volume=Math.max(0,Math.min(1,vol));cur=a;
       a.onplay=()=>SND.duck(.35);a.onended=a.onerror=()=>{if(my===token){cur=null;SND.duck(1);endNow()}};
       await a.play();
-    }catch(e){if(my===token)browserSay(text,my,w.pitch)}
+    }catch(e){if(my===token)browserSay(text,my,w.pitch,w.slow)}
   }
   check();
   return{
@@ -266,7 +268,8 @@ const VOICE=(()=>{
     // AIが返信に付けた読み（[["表記","よみ"],…]）。返信と「あなたの当たり前」を読む前に入れる
     setExtra(list){extra=pairs(Array.isArray(list)?list.filter(p=>Array.isArray(p)).map(p=>[String(p[0]),String(p[1])]):[])},
     // 先に音声を作っておき、話し始めの待ちをなくす（作り終わると解決する Promise を返す）
-    prepare(text,opt){return ok&&text?synth(text,who(opt).id).then(()=>{},()=>{}):Promise.resolve()},
+    // 話すときは1文ずつに分けるので、先に作るのも1文ずつ
+    prepare(text,opt){if(!ok||!text)return Promise.resolve();const w=who(opt);return Promise.all(sentences(text).map(s=>synth(s.trim(),w.id,w.speed).catch(()=>{}))).then(()=>{})},
     status:async()=>{await check();return{ok,base,spk,spkName}},
     storySpk,setStorySpeaker(i,id){lsSet("mirai_vv_speaker_s"+i,String(Number(id)));credit()},
     speakers,

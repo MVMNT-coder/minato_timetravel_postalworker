@@ -94,7 +94,7 @@ function nextReset(){FILL={p0:0,p1:0,t0:0,d:0};nextEl.style.setProperty("--p",0)
 const nextTo=nextFill;
 // ページ全体で1回だけ満ちる（読み上げの文ごとには動かさない）。ms＝そのページを見せるおおよその時間
 let pageFilled=false;
-const speechMs=t=>SND.isOn()?String(t).length*150+800:readMs(t);
+const speechMs=t=>SND.isOn()?String(t).length*150+sentences(t).length*700+300:readMs(t);
 // 読み上げのあいだは9割まで（声が長引いても先に満ちきらない）。残りは autoNext が進む時間ぴったりで満たす
 function pageFill(ms){pageFilled=true;nextReset();nextFill(.9,ms)}
 function render(html){
@@ -122,15 +122,22 @@ function scene(page,html,{chapter=0,status="2045年と通信中"}={}){
    talkSkip は飛ばした回数。読み上げと文字出しは、始めたときの値と違えば、すぐ終わる */
 let talkSkip=0;
 function skipTalk(){talkSkip++;VOICE.stop()}
-async function talk(text,opt){
-  const my=talkSkip,t0=performance.now();
+// 文と文のあいだの間（ま）。どの声も、1文ずつ区切って、同じだけあけて読む
+const GAP_MS=700;
+async function talk(text,opt={}){
+  const my=talkSkip,gap=opt.gap??GAP_MS;
   // 読み上げ中もボタンを受け付ける（押すと次の読み上げへ）。ウェブでは下の段に「次へ」を出す
   setPush(null,skipTalk);nextEl.textContent="次へ";nextEl.hidden=false;
-  await Promise.race([VOICE.say(text,opt),sleep(readMs(text)*2+4000)]);
-  if(talkSkip!==my)return true; // 飛ばされた
-  const min=SND.isOn()?String(text).length*70+600:readMs(text);
-  while(performance.now()-t0<min&&talkSkip===my)await sleep(100);
-  return talkSkip!==my;
+  const wait=async ms=>{const t0=performance.now();while(performance.now()-t0<ms&&talkSkip===my)await sleep(50)};
+  for(const s of sentences(text).map(x=>x.trim()).filter(Boolean)){
+    const t0=performance.now();
+    await Promise.race([VOICE.say(s,opt),sleep(readMs(s)*2+4000)]);
+    if(talkSkip!==my)return true; // 飛ばされた
+    if(!SND.isOn())await wait(readMs(s)-(performance.now()-t0)); // 音なしのときは、読む時間をとる
+    await wait(gap);
+    if(talkSkip!==my)return true;
+  }
+  return false;
 }
 // 文字を1つずつ出す（読み上げを飛ばしたら、残りを一度に出す）
 async function typeOut(el,text,alive){

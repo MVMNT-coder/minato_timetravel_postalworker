@@ -159,7 +159,9 @@ function pageArrive(){
 // 手書きの書体にない記号（〜など）は、ふつうの書体で出す
 const NO_HAND=/[〜～♪☆★]/;
 const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}"${NO_HAND.test(c)?' class="lt-fb"':""}>${esc(c)}</i>`).join("");
-function letterPage({page,text,hand,to,sign,next,status,chapter,push}){
+function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}){
+  // slow：返信の手紙。ゆっくり読み、文と文のあいだも長めにあける（意味を考えながら読めるように）
+  const vo=slow?{story:futureIdx,slow:true,gap:1200}:{story:futureIdx};
   const sent=sentences(text);
   const alive=scene(page,`<section class="sc sc-letter">
     <div class="lt-art" id="ltArt"></div>
@@ -177,17 +179,16 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push}){
     for(let n=0;n<40&&pp.scrollHeight>pp.clientHeight+1&&fs>14;n++){fs*=.96;pp.style.setProperty("--fs",fs+"px")}};
   fit();document.fonts?.ready.then(fit); // 手書きの書体が読み込まれたら測り直す
   setNote(`${future.name}の声`);
-  pageFill(700+sent.reduce((a,x)=>a+speechMs(x)+160,0)+(push?0:1600));
+  pageFill(700+sent.reduce((a,x)=>a+speechMs(x)*(slow?1.2:1)+(slow?500:0),0)+(push?0:1600));
   (async()=>{
     await sleep(700);
     const els=$$(".lt-s");
     for(let i=0;i<sent.length;i++){
-      await ready(sent[i],{story:futureIdx});if(!alive())return;
+      await ready(sent[i],vo);if(!alive())return;
       els[i].classList.add("is-on");if(!i)SND.tick();
       const my=talkSkip;
-      await talk(sent[i],{story:futureIdx});if(!alive())return;
+      await talk(sent[i],vo);if(!alive())return;
       if(talkSkip!==my)els[i].classList.add("is-done"); // 飛ばしたら、その文を一度に出す
-      await sleep(160);
     }
     $(".lt-sign")?.classList.add("is-on");
     if(!alive())return;
@@ -289,7 +290,7 @@ function startMission(img,thumb,gthumb){
       // 同封の写真は、返信を読んでいるあいだに描いてもらう
       res._illP=fetchIllust(res,res._o,thumb).catch(()=>null);
       res._illP.then(a=>{res._ill=a});
-      res.reply.forEach(p=>sentences(p).forEach(s=>VOICE.prepare(s,{story:futureIdx})));VOICE.prepare(tx("reply.enclose"),{story:futureIdx});
+      res.reply.forEach(p=>sentences(p).forEach(s=>VOICE.prepare(s,{story:futureIdx,slow:true})));VOICE.prepare(tx("reply.enclose"),{story:futureIdx,slow:true});
       const rec={wait:ILL.engine()!=="off",row:res._row,outcome:res._o,item:res.item_name,reply:res.reply,reason:res.reason,gap_line:res.gap_line,story:futureIdx,at:Date.now(),thumb:gthumb,report:null};
       res._rec=rec;GAL.remember(rec);
       // 想像図とレポートは、届きしだい左の画面へ（メインの画面が先へ進んでいても）
@@ -348,7 +349,7 @@ async function pageWait(d){
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
   mark(()=>pageReply(r));VOICE.setExtra(r.yomi);
-  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn")});
+  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn"),slow:true});
 }
 
 /* ---------- 13. 同封の写真：想像図を大きく見せるだけ ---------- */
