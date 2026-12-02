@@ -68,7 +68,7 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0,art=""}){
     ${art?`<div class="mi-art"><img src="${art}" alt="" style="animation-delay:-${kb}s"></div>`:""}
     ${art?"":`<figure class="mi-fig">${FIG_HTML}<figcaption class="t-cap">${esc(tx("intro.who"))}</figcaption></figure>`}
     <div class="mi-body"><div class="mi-meta">${art?`<span class="mi-who"><figure class="mi-fig mi-fig--s">${FIG_HTML}</figure><span class="t-cap">${esc(tx("intro.who"))}</span></span>`:"<span></span>"}${total?`<span class="mi-count">/ ${two(idx)} — ${two(total)} /</span>`:""}</div>
-    <p class="mi-line" id="line"><span class="cur"></span></p></div>
+    <p class="mi-line" id="line"${String(line).length>58?" data-long":""}><span class="cur"></span></p></div>
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
   setNote("ミナトの声");pageFill(300+speechMs(line)+hold);

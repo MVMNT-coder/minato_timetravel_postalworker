@@ -134,3 +134,4 @@
 /* 光の層より手前に、ボタンを出す（暗くしてもボタンは見える） */
 body:not(.fxmode) .foot .act{position:relative;z-index:46}
 body:not(.fxmode) .wt-cta{z-index:46}
+.sc-minato.has-art .mi-line[data-long]{font-size:calc(var(--fs-h2)*.84)}
