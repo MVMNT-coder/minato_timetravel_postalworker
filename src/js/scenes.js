@@ -327,7 +327,10 @@ async function pageWarp(d){
 
 /* ---------- 11. 返事を待つ：封筒が2045年（右）から戻ってくる ---------- */
 async function pageWait(d){
+  // 返事を待つあいだ：2045年で差出人が小包を開けている映像（くり返し）。返事の封筒が届いたら消える
+  const OPEN=["minori","tsumugi","sora"][futureIdx]||"minori";
   const alive=scene("wait",`<section class="sc sc-wait">
+    <div class="wt-anim" id="wtAnim"><video src="assets/open/${OPEN}.mp4" poster="assets/open/${OPEN}.jpg" muted autoplay loop playsinline></video></div>
     <div class="wt-env" id="wtEnv" data-hand="${future.hand}">${ENV_SVG}<span class="env-from">${esc(future.name)}より</span></div>
     <p class="wt-msg" id="wtMsg">${esc(tx("wait.wait",{name:future.name}))}</p>
   </section>`,{chapter:4,status:"2045年と通信中"});
@@ -335,6 +338,7 @@ async function pageWait(d){
   const {res,err}=await d.job.p;if(!alive())return;
   if(err||!res)return fail(err);
   const left=1600-(performance.now()-t0);if(left>0)await sleep(left);if(!alive())return;
+  $("#wtAnim").classList.add("is-out");await sleep(500);if(!alive())return;
   $("#wtEnv").classList.add("is-in");$("#wtMsg").textContent=tx("wait.done",{name:future.name});SND.tick();LITE.set("arrive");
   await sleep(1300);if(!alive())return;
   // ボタンを押したら返信を読む。ボタンは手紙の上に出す（下のボタンは隠す。物理ボタンはそのまま効く）
