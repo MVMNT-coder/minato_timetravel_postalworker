@@ -723,7 +723,7 @@ function drawIllust_(body) {
     const itemLine = photo ? '添付写真の品物（' + item + '）を、写真と同じ形のまま、場面の中で使われている姿で描く。品物が一目でわかるように少し大きめに'
       : '品物（' + item + '）を、場面の中で使われている姿で描く。品物が一目でわかるように少し大きめに';
     const prompt = PROMPT_GEMINI.replace('{{THEME}}', theme).replace('{{SCENE}}', f.scene).replace('{{HAPPENED}}', scene).replace('{{OUTCOME}}', label).replace('{{ITEMLINE}}', itemLine);
-    const img = callGeminiImage_(prompt, photo, body.model);
+    const img = callGeminiImage_(prompt, photo, body.model, body.size === '1K' ? '1K' : undefined);
     // 2Kの画像は重いので、JPEGにしてから返す（読み込みが速くなる）
     try { const jb = Utilities.newBlob(Utilities.base64Decode(img.data), img.mime).getAs('image/jpeg'); img.data = Utilities.base64Encode(jb.getBytes()); img.mime = 'image/jpeg'; } catch (err) { console.error('toJpeg', err); }
     out = { image: 'data:' + img.mime + ';base64,' + img.data, engine: 'gemini', model: img.model };
@@ -775,7 +775,8 @@ function callGeminiImage_(promptText, photoBase64, model, size) {
   });
   const code = res.getResponseCode();
   // 2K を受け付けないモデルなら、1K で描き直す
-  if (code === 400 && !size && /imageSize|image_size|resolution/i.test(res.getContentText())) return callGeminiImage_(promptText, photoBase64, model, '1K');
+  // 2Kで失敗したら（受け付けない・混んでいる・時間切れなど）、1Kで1回だけ描き直す。使いすぎ（429）はやり直さない
+  if (code !== 200 && code !== 429 && !size) { console.warn('Gemini 2K failed ' + code + ': ' + res.getContentText().slice(0, 200)); return callGeminiImage_(promptText, photoBase64, model, '1K'); }
   if (code === 429) throw new Error('rate limited by API');
   if (code !== 200) throw new Error('Gemini API error ' + code + ': ' + res.getContentText().slice(0, 300));
   const data = JSON.parse(res.getContentText());

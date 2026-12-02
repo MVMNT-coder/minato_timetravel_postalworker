@@ -72,13 +72,16 @@ function pageMinato({page,line,chapter=1,next,hold=1200,idx=0,total=0,art=""}){
   </section>`,{chapter});
   unmountFig=minatoFigure($("#fig"),{talk:true});
   setNote("ミナトの声");pageFill(300+speechMs(line)+hold);
-  setPush(null,next); // 読み上げの準備中に押しても、次へ
+  // 押したときの決まり（どの画面も同じ）：文字が出ている途中・読み上げ中に押したら、文字を全部出して声を止め、その画面にとどまる。
+  // 全部出たあとに押したら、次の画面へ。読み返せないまま先へ飛ばない
+  const my0=talkSkip;setPush(null,skipTalk);
   (async()=>{
     await sleep(300);if(!alive())return;
     await ready(line);if(!alive())return;
-    const [,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
+    let skipped=talkSkip!==my0;
+    if(!skipped)[,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
     if(!alive())return;
-    if(skipped)return next(); // 読み上げの途中で押したら、そのまま次の画面へ
+    if(skipped){$("#line").textContent=line;VOICE.stop();return autoNext(Math.max(3000,readMs(line)),next)}
     autoNext(hold,next);
   })();
   return alive;
@@ -143,13 +146,15 @@ function pageArrive(){
     </div>
   </section>`,{chapter:2,status:"手紙を受信中"});
   const art=worldArtEl(futureIdx);$("#art").prepend(art);drawIn(art,50,800);
-  pageFill(1700+speechMs(line)+2800);setPush(null,()=>pageLetter(0));
+  pageFill(1700+speechMs(line)+2800);
+  const my0=talkSkip;setPush(null,skipTalk);
   (async()=>{
     await sleep(1700);if(!alive())return;SND.tick();setStatus("2045年と通信中");
     setNote("ミナトの声");await ready(line);if(!alive())return;
-    const [,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
+    let skipped=talkSkip!==my0;
+    if(!skipped)[,skipped]=await Promise.all([typeOut($("#line"),line,alive),talk(line)]);
     if(!alive())return;
-    if(skipped)return pageLetter(0);
+    if(skipped){$("#line").textContent=line;VOICE.stop();return autoNext(Math.max(3000,readMs(line)),()=>pageLetter(0))}
     autoNext(2800,()=>pageLetter(0));
   })();
 }
@@ -182,18 +187,18 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}
   pageFill(700+sent.reduce((a,x)=>a+speechMs(x)*(slow?1.2:1)+(slow?500:0),0)+(push?0:1600));
   (async()=>{
     await sleep(700);
-    const els=$$(".lt-s");
+    const els=$$(".lt-s");let rest="";
     for(let i=0;i<sent.length;i++){
       await ready(sent[i],vo);if(!alive())return;
       els[i].classList.add("is-on");if(!i)SND.tick();
-      const my=talkSkip;
-      await talk(sent[i],vo);if(!alive())return;
-      if(talkSkip!==my)els[i].classList.add("is-done"); // 飛ばしたら、その文を一度に出す
+      const skipped=await talk(sent[i],vo);if(!alive())return;
+      // 途中で押したら、残りの文を全部一度に出して、声を止める（ページは進めない。読んでから次へ）
+      if(skipped){VOICE.stop();rest=sent.slice(i).join("");for(let j=i;j<els.length;j++)els[j].classList.add("is-on","is-done");break}
     }
     $(".lt-sign")?.classList.add("is-on");
     if(!alive())return;
     // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
-    if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(1600,next);
+    if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(rest?Math.max(3000,readMs(rest)):1600,next);
   })();
 }
 function pageLetter(){
@@ -216,11 +221,13 @@ function pageRequest(){
   (async()=>{
     setNote(`${f.name}の声`);await sleep(500);if(!alive())return;SND.tick();
     await ready(f.request,{story:futureIdx});if(!alive())return;
-    await talk(f.request,{story:futureIdx});if(!alive())return;
-    setNote("ミナトの声");await ready(tx("request.shelfSay"));if(!alive())return;await talk(tx("request.shelfSay"));
+    // 途中で押したら、残りの声は読まずに、すぐ「撮影にすすむ」を出す
+    let sk=await talk(f.request,{story:futureIdx});if(!alive())return;
+    if(!sk){setNote("ミナトの声");await ready(tx("request.shelfSay"));if(!alive())return;sk=await talk(tx("request.shelfSay"));if(!alive())return}
     // 物を選ぶ時間は人それぞれなので、自動では進めない。ボタンを押すまで待つ
     $("#rqCall").hidden=false;SND.tick();
-    if(tx("request.ready")){await ready(tx("request.ready"));if(!alive())return;await talk(tx("request.ready"));if(!alive())return}
+    if(!sk&&tx("request.ready")){await ready(tx("request.ready"));if(!alive())return;await talk(tx("request.ready"));if(!alive())return}
+    VOICE.stop();
     setNote("");callPush(tx("request.btn"),pageCamera);
   })();
 }
@@ -416,7 +423,7 @@ function pageVerdict(r){
   // 判定は10秒見せる（「次へ」で先に進める）
   const t0=performance.now();
   pageFill(SCREEN_MS);setPush(null,()=>pageGap(r));
-  (async()=>{await sleep(800);if(!alive())return;const skipped=await talk(say);if(!alive())return;if(skipped)return pageGap(r);autoNext(Math.max(2600,SCREEN_MS-(performance.now()-t0)),()=>pageGap(r))})();
+  (async()=>{await sleep(800);if(!alive())return;await talk(say);if(!alive())return;autoNext(Math.max(2600,SCREEN_MS-(performance.now()-t0)),()=>pageGap(r))})();
 }
 
 /* ---------- 16. あなたの当たり前：ギャップを1文。そのカードが左の画面へ飛んでいく ---------- */
@@ -431,7 +438,7 @@ function pageGap(r){
       ${lead?`<p class="gp-lead">${esc(lead)}</p>`:""}
       <p class="gp-line">${esc(line)}</p>
       ${tail?`<p class="gp-tail">${esc(tail)}</p>`:""}
-      <p class="t-body gp-from">${esc(future.name)}への配達　${r._row?boxes(String(r._row).padStart(6,"0"),"boxes--sm"):""}</p>
+      <p class="t-body gp-from">${esc(future.name)}さんへの配達${r._row>1?`（${r._row-1}通目）`:""}</p>
     </article>
     <p class="gp-note" id="gpNote" hidden><span class="gp-arrow" aria-hidden="true">←</span>${esc(tx("gap.note"))}</p>
   </section>`,{chapter:4,status:"配達完了"});

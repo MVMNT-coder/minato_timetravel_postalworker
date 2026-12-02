@@ -95,7 +95,7 @@ async function fetchIllust(r,outcome,thumb){
     catch(e){d={ok:false,error:String(e&&e.name||e)}}
     if(d.ok)break;
     ILL.lastErr=`${new Date().toLocaleTimeString()}　${d.detail||d.error||"不明"}`;console.warn("想像図を描けませんでした",d.detail||d.error);
-    if(tryNo===0)await sleep(1500);
+    if(tryNo===0){await sleep(1500);body.size="1K"} // やり直しは小さめ（1K）で、速く・失敗しにくく
   }
   if(!d||!d.ok)return null;
   if(d.image&&/^data:image\/(png|jpeg|webp);base64,/.test(d.image)){const im=new Image();im.className="gen";im.alt="";im.src=d.image;await im.decode().catch(()=>{});return im}
