@@ -379,7 +379,11 @@ function pagePhoto(r){
   box.insertAdjacentHTML("beforeend",`<div class="ph-wait" aria-hidden="true"><i></i><i></i><i></i></div>`);
   $(".ph-cap").classList.add("is-wait");cap(tx("photo.waitCap"),tx("photo.waitNote"));setStatus("写真を探しています");LITE.set("pulse");
   setPush(null,()=>pageVerdict(r));nextEl.textContent=tx("photo.waitSkip");nextEl.hidden=false;nextFill(1,WAIT);
-  const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);fallback();showFor()};
+  // 見つからなかったときも、探しに行っている様子は最低6秒見せてから「見つからなかった」にする（すぐ切り替わると何が起きたかわからない）
+  const t0=performance.now(),MIN_WAIT=6000;
+  const giveUp=()=>{if(!alive()||shown)return;clearTimeout(t);const rest=MIN_WAIT-(performance.now()-t0);
+    if(rest>0){setTimeout(giveUp,rest);return}
+    fallback();setStatus("写真は見つからなかった");showFor()};
   const t=setTimeout(giveUp,WAIT);cleanup.push(()=>clearTimeout(t));
   (r._illP||Promise.resolve(null)).then(a=>{if(!alive()||shown)return;if(!a)return giveUp();clearTimeout(t);put(a);showFor()});
 }

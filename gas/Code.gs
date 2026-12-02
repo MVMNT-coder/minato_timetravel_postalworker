@@ -115,8 +115,8 @@ minatoは窓口で、消えてしまった品物が過去から届くと、2060�
 // 依頼主を3人に入れ替えたので、新しいシートに記録する（依頼主Noの意味が前と違うため）
 const MISSION_SHEET = 'mission_log_v5';
 // 列：1日時 2品物 3未来 4差出人 5返信 6ミナト 7点数 8結果 9理由 10あなたの当たり前 11写真 12ギャラリー用 13未来No 14想像図 15想像図（小） 16レポート 17判定メモ
-const MISSION_HEADERS = ['日時', '品物', '未来', '差出人', '返信', 'ミナト', '点数', '結果', '理由', 'あなたの当たり前', '写真', 'ギャラリー用', '未来No', '想像図', '想像図（小）', 'レポート', '判定メモ'];
-const COL = { item: 2, reply: 5, outcome: 8, gthumb: 12, future: 13, ill: 14, illThumb: 15, report: 16 };
+const MISSION_HEADERS = ['日時', '品物', '未来', '差出人', '返信', 'ミナト', '点数', '結果', '理由', 'あなたの当たり前', '写真', 'ギャラリー用', '未来No', '想像図', '想像図（小）', 'レポート', '判定メモ', '振り返り'];
+const COL = { item: 2, reply: 5, outcome: 8, gthumb: 12, future: 13, ill: 14, illThumb: 15, report: 16, review: 18 };
 const OUTCOME_LABEL = { saved: '変わった', partial: 'ちょっと変わった', lost: '変わらなかった' };
 const LABEL_OUTCOME = { '変わった': 'saved', 'ちょっと変わった': 'partial', '変わらなかった': 'lost' };
 
@@ -336,6 +336,9 @@ const PROMPT_MISSION = `<role>
   よい例：「誰も使ってないものは、あまり好きになれなくて。」（本人の好み）
 - 「何をした → どうなった → どう思った」を、つなぎの言葉（だから・なので・そういえば など）で一本につなぐ。途中で話を変えない。
 - たとえや擬人化は、何を言いたいかが一読でわかるときだけ使う（悪い例：「箱がさみしすぎて、ふたを閉められませんでした」→ 意味が取れない）。
+- 読み手に計算や推理をさせない。オチは、起きたことと気持ちをそのまま書く。
+  悪い例：「9分で鳴るタイマーが、5分前から机の上で鳴りっぱなしです。」（何分たったかを読み手が計算しないとわからない）
+  よい例：「気づいたら、タイマーが鳴っているのも聞こえないくらい、夢中でなめていました。」
 - 2026年の物から{{NAME}}が気づいたことを、1つはっきり書く（発見）。発見がないまま終えない。
 </audience>
 
@@ -416,6 +419,7 @@ const PROMPT_MISSION = `<role>
 - 手紙を1通読んだだけの人のつもりで reply を読み直す。意味がわからない言葉・人・物・たとえが1つでもあれば、言いかえるか消す
 - 出てくる人が{{NAME}}と{{PEOPLE}}だけか。世界の言葉が {{WORDS}} の範囲か
 - 出来事が一本の流れでつながっているか。{{NAME}}の発見が1つ、はっきり書かれているか
+- 最後の1文が、計算や推理をしなくても一読でわかるか
 - reason と gap_line も、一読で意味がわかるか
 </self_check>
 
@@ -532,6 +536,28 @@ function rowMatches_(sh, row, item) {
 }
 
 // ギャラリー（左の画面）：新しい順に n 件。after を渡すと、その行より新しいものだけ
+// 振り返り：最近の結果を新しい順に n 件（スタッフ用パネルで見返して、わかりにくい所をメモする）
+function reviewList_(n) {
+  n = Math.max(1, Math.min(50, Number(n) || 15));
+  const sh = missionSheet_(), last = sh.getLastRow();
+  if (last < 2) return [];
+  const from = Math.max(2, last - n + 1), w = Math.max(sh.getLastColumn(), COL.review);
+  const rows = sh.getRange(from, 1, last - from + 1, w).getValues(), out = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    out.push({ row: from + i, at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'M/d HH:mm') : String(r[0]), item: String(r[1]), future: String(r[2]), name: String(r[3]),
+      reply: String(r[4]), score: r[6], outcome: String(r[7]), reason: String(r[8]), gap_line: String(r[9]), note: String(r[COL.review - 1] || '') });
+  }
+  return out;
+}
+function reviewNote_(b) {
+  const sh = missionSheet_(), row = Number(b.row);
+  if (!rowMatches_(sh, row, b.item)) return false;
+  if (String(sh.getRange(1, COL.review).getValue()) !== '振り返り') sh.getRange(1, COL.review).setValue('振り返り');
+  sh.getRange(row, COL.review).setValue(String(b.note || '').slice(0, 2000));
+  return true;
+}
+
 function missionArchive_(n, after) {
   n = Math.max(1, Math.min(80, n));
   const sh = missionSheet_(), last = sh.getLastRow();
@@ -799,6 +825,8 @@ function doPost(e) {
     if (body.mode === 'gemini_test') return out_(Object.assign({ ok: true }, testGemini_(body.model)));
     if (body.mode === 'ill_thumb') return out_({ ok: saveIllThumb_(body) });
     if (body.mode === 'report') return out_({ ok: true, report: makeReport_(body) });
+    if (body.mode === 'review_list') return out_({ ok: true, rows: reviewList_(body.n) });
+    if (body.mode === 'review_note') return out_({ ok: reviewNote_(body) });
     const image = body.image;
     if (typeof image !== 'string' || image.length < 1000 || image.length > 4000000) {
       return out_({ ok: false, error: 'bad_image' });

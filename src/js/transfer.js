@@ -88,9 +88,16 @@ async function fetchIllust(r,outcome,thumb){
   if(!window.GAS_URL||eng==="off")return null;
   const body={mode:"illust",engine:eng,row:r._row||0,story:futureIdx,item:r.item_name,scene:r.ill_scene||r.reason,outcome};
   if(eng==="gemini"){body.model=ILL.model();if(thumb)body.image=String(thumb).split(",")[1]}
-  const res=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
-  const d=await res.json();
-  if(!d.ok){console.warn("想像図を描けませんでした",d.detail||d.error);return null}
+  // 失敗したら1回だけやり直す（Geminiは混んでいると、すぐに失敗を返すことがある）
+  let d=null;
+  for(let tryNo=0;tryNo<2;tryNo++){
+    try{const res=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});d=await res.json()}
+    catch(e){d={ok:false,error:String(e&&e.name||e)}}
+    if(d.ok)break;
+    ILL.lastErr=`${new Date().toLocaleTimeString()}　${d.detail||d.error||"不明"}`;console.warn("想像図を描けませんでした",d.detail||d.error);
+    if(tryNo===0)await sleep(1500);
+  }
+  if(!d||!d.ok)return null;
   if(d.image&&/^data:image\/(png|jpeg|webp);base64,/.test(d.image)){const im=new Image();im.className="gen";im.alt="";im.src=d.image;await im.decode().catch(()=>{});return im}
   return d.svg?safeSvg(d.svg):null;
 }
