@@ -2,7 +2,7 @@
    メイン画面の左に置くサブディスプレイ（横向き）。URL に ?view=archive を付けて開く（メイン画面でも G キーで開閉できる）
    ・メインの最後の画面で「あなたの当たり前」のカードが左へ飛ぶと、その回のレポートが右端から入ってきて、判定の印が押される
    ・同じPCなら、ウィンドウどうしの知らせ（BroadcastChannel）でぴったり合わせる。別のPCなら、シートを5秒ごとに確かめて届いたものから出す
-   ・新しい配達がない間は、過去のレポートを順に流す。1件は1画面（同封の写真・返信／ギャップの核心・比較表・問い・現在の兆し） */
+   ・新しい配達がない間は、直近の1件をそのまま出しておく（過去のレポートは流さない）。1件は1画面（同封の写真・返信／ギャップの核心・比較表・問い・現在の兆し） */
 const ARCHIVE_ONLY=new URLSearchParams(location.search).get("view")==="archive";
 if(ARCHIVE_ONLY)document.body.classList.add("archive-only");
 const GAL=(()=>{
@@ -89,7 +89,11 @@ const GAL=(()=>{
     const due=queue.find(k=>{const x=find(k);return x&&Date.now()-x.at>=FLY_WAIT});
     if(due){queue=queue.filter(y=>y!==due);return show(find(due),true)}
     if(!items.length){$("#gvDesk").innerHTML=`<div class="arc-empty">まだ配達がありません。<br>最初のレポートを待っています。</div>`;clearTimeout(timer);timer=setTimeout(next,8000);return}
-    idx=(idx+1)%items.length;show(items[idx],false);
+    // 見せるのは直近の1件だけ（何件も切り替えると読み切れないため）。カードが飛ぶ前の新着はまだ出さない
+    const latest=items.find(x=>{const k=keyOf(x);return !pending[k]&&!queue.includes(k)});
+    if(!latest){clearTimeout(timer);timer=setTimeout(next,8000);return}
+    if(keyOf(latest)!==curKey)return show(latest,false);
+    clearTimeout(timer);timer=setTimeout(next,HOLD);
   }
   async function refresh(){
     const [a,b]=await Promise.all([get(`?archive=60${maxRow?"&after="+maxRow:""}`),get("?totals=1")]);
