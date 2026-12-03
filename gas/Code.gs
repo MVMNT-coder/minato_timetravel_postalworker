@@ -407,6 +407,10 @@ const PROMPT_MISSION = `<role>
       ・同情：2026年の人の苦労を、自分の当たり前から想像して、やさしく気づかう（少しだけ上から目線）
     - 返信の中心は「物の説明」ではなく「{{NAME}}の当たり前とのぶつかり」。物の見た目や仕組みの説明は、きっかけとして1か所だけ・1文以内。残りは、それが{{NAME}}の当たり前（<values> と <common_sense>）とどうぶつかったか（違和感・読み違え・困って取った行動）に使う。
     - 書く前に clash を1つ決める：この物のどこが、{{NAME}}の当たり前とどうぶつかるか（例：「服でも道具でもない、遊ぶためだけの物を持つ理由がわからない」）。返信は clash から組み立てる。
+    - clash は、2045年にしかない習慣・当たり前（<values> と <common_sense>）から選ぶ。判定：2026年の人が同じことをしても成り立つ話なら、未来人の話になっていない。商品名や言葉の読み違え・だじゃれ（例：「七味だから味を七つ数える」）は使わない。
+    - 2045年の習慣を、目に見える場面で1つ出す（scene2045）：食べた物を届け出る、成分を読み取らせる、味を設定する、服を返す、履歴に一行書く、画面と比べる、など。笑いはこの場面の真顔の手続きで作る。仕組みには一言説明を添える。
+    - 味・食感・におい・見た目の描写も「物の説明」に入る。合わせて1文まで。
+    - 手紙の願い（{{WISH}}）への答えを、結末で必ず見せる（wish_answer）。手紙に出てくる人（{{PEOPLE}}）につなげてよい。
     - どの視点でも、まず clash の違和感から入る（羨望なら「最初は理解できなかった → でも、つい」、同情なら「理解できない → 2026年の人は大変だった」）。
     - 流れの目安（言い回しは毎回変える）：物の一点に触れる（1文）→ 自分の当たり前で読み違える・引っかかる（2〜3文）→ 2045年の仕組みが顔を出す → 視点の一文 → 小さな行動。
     - 次の3つを必ず入れる：(1) 物の細部を1つだけ (2) その細部が{{NAME}}の当たり前とぶつかる理由 (3) 視点に沿った、2026年との差がいちばん際立つ一文。2045年の仕組み（スコア、届け出、枠、履歴、自動化など）を出すときは一言説明を添える
@@ -464,12 +468,14 @@ const PROMPT_MISSION = `<role>
 - 最後の1文が、計算や推理をしなくても一読でわかるか
 - 物の見た目・仕組みを説明している文が2文以上ないか。あれば1文にまとめ、残りを clash の違和感に使う
 - 違和感の中身が、{{NAME}}の当たり前（<values> と <common_sense>）から出ているか
+- 2026年の人が同じことをしても成り立つ話になっていないか。だじゃれや商品名の読み違えに頼っていないか
+- 2045年の習慣の場面（scene2045）が返信に出ているか。願いへの答え（wish_answer）が結末で見えるか
 - reason と gap_line も、一読で意味がわかるか
 </self_check>
 
 <output>
 JSONオブジェクトだけを返す。前後に説明を書かない。
-{"item_name":"物の名前（20字以内）","item_facts":"写真から読み取れる特徴（40字以内）","clash":"この物と本人の当たり前がぶつかる点（30字以内）","reply":"返信の手紙（140〜160字）","ask":0〜30の整数,"gap":0〜40の整数,"move":0〜30の整数,"score":合計の整数,"reason":"判定の理由（30字以内）","gap_line":"あなたの当たり前（30字以内、〜こと。）","ill_scene":"想像図の場面（80字以内）","yomi":[["表記","ひらがなの読み"]]}
+{"item_name":"物の名前（20字以内）","item_facts":"写真から読み取れる特徴（40字以内）","clash":"この物と本人の当たり前がぶつかる点（30字以内）","scene2045":"返信に出す2045年の習慣の場面（30字以内）","wish_answer":"手紙の願いへの答え・手がかり（30字以内）","reply":"返信の手紙（140〜160字）","ask":0〜30の整数,"gap":0〜40の整数,"move":0〜30の整数,"score":合計の整数,"reason":"判定の理由（30字以内）","gap_line":"あなたの当たり前（30字以内、〜こと。）","ill_scene":"想像図の場面（80字以内）","yomi":[["表記","ひらがなの読み"]]}
 </output>`;
 
 // 引き出しから n 個をランダムに選ぶ
@@ -549,6 +555,8 @@ function normalizeMission_(r) {
   r.gap_line = String(r.gap_line || '').trim().slice(0, 70);
   r.ill_scene = String(r.ill_scene || '').trim().slice(0, 160);
   r.clash = String(r.clash || '').trim().slice(0, 60);
+  r.scene2045 = String(r.scene2045 || '').trim().slice(0, 60);
+  r.wish_answer = String(r.wish_answer || '').trim().slice(0, 60);
   // 読み上げ用の読み：本文に出てくる表記だけ、読みはかなだけ
   const body = reply + r.gap_line;
   r.yomi = (Array.isArray(r.yomi) ? r.yomi : []).filter(function (p) {
@@ -570,7 +578,7 @@ function logMission_(r, idx, outcome, photoUrl, gthumb) {
   const sh = missionSheet_(), f = FUTURES[idx];
   // ギャラリー用の小さい画像（base64）。セルの上限（5万字）を超えるものは保存しない
   const g = (typeof gthumb === 'string' && gthumb.length < 45000 && /^[A-Za-z0-9+/=]+$/.test(gthumb)) ? gthumb : '';
-  const memo = '特徴：' + r.item_facts + '／ぶつかる点：' + (r.clash || '') + '／場面：' + r.ill_scene + '／内訳：お願い' + r.ask + '・ギャップ' + r.gap + '・動いた' + r.move;
+  const memo = '特徴：' + r.item_facts + '／ぶつかる点：' + (r.clash || '') + '／2045年の場面：' + (r.scene2045 || '') + '／願いへの答え：' + (r.wish_answer || '') + '／チェック：' + (r.review || '') + (r.reply_before ? '／直す前：' + r.reply_before : '') + '／場面：' + r.ill_scene + '／内訳：お願い' + r.ask + '・ギャップ' + r.gap + '・動いた' + r.move;
   sh.appendRow([new Date(), r.item_name, f.title, f.sender.name, r.reply.join('\n'), r.minato_line, r.score, OUTCOME_LABEL[outcome], r.reason, r.gap_line, photoUrl, g, idx, '', '', '', memo.slice(0, 1000)]);
   return sh.getLastRow();
 }
@@ -887,6 +895,8 @@ function doPost(e) {
         catch (err) { if (t === 1 || String(err.message || err).indexOf('rate') >= 0) throw err; console.warn('retry mission', err); }
       }
       if (!result) throw new Error('AIの返事が不完全でした');
+      // 出す前にもう一度チェックする（別の呼び出しで読み直し、わかりにくければ直す）。失敗したら元の返信のまま
+      try { reviewMission_(idx, result, { letter: body.letter }); } catch (err) { console.warn('review', err); }
       const outcome = missionOutcome_(result.score);
       try { photoUrl = saveImage_(image); } catch (err) { console.error('saveImage', err); }
       let row = 0;
@@ -925,6 +935,51 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.archive) return out_({ ok: true, items: missionArchive_(Number(e.parameter.archive) || 30, Number(e.parameter.after) || 0) });
   if (e && e.parameter && e.parameter.stats === 'rescue') return out_({ ok: true, stats: rescueStats_() });
   return out_({ ok: true, service: 'minato', ready: !!PROPS.getProperty('ANTHROPIC_API_KEY') });
+}
+
+// ===== 出す前のチェック：返信を「手紙を1通読んだだけの人」として読み直し、決まりに外れていれば直す =====
+const PROMPT_REVIEW = `<role>あなたは展示ゲームの編集者。2045年の未来人が書いた短い返信の手紙を、2026年の来場者（最初の手紙を1通読んだだけの人）の目で読み直し、決まりに外れていれば直す。</role>
+<letter>来場者が読んだ最初の手紙：{{LETTER}}</letter>
+<sender>{{NAME}}（{{AGE}}歳）。口調：{{VOICE}}。手紙の願い：{{WISH}}</sender>
+<values>{{NAME}}の当たり前：{{VALUES}}</values>
+<reply>{{REPLY}}</reply>
+<facts>送られた物：{{ITEM}}／判定：{{OUTCOME}}（{{SCORE}}点）／ぶつかる点：{{CLASH}}</facts>
+<rules>
+1. 一読で全部の文の意味がわかる。計算や推理をさせない。ぼんやりしたたとえを使わない。
+2. 物の説明（見た目・味・食感・仕組み）は1文まで。中心は{{NAME}}の当たり前とのぶつかり。
+3. 2045年にしかない習慣の場面が1つ出ている（一言説明つき）。2026年の人でも成り立つ話、だじゃれ・商品名の読み違えに頼っていない。
+4. 出てくる人は{{NAME}}と{{PEOPLE}}だけ。世界の言葉は {{WORDS}} の範囲。
+5. 手紙の願いへの答え・手がかりが結末で見える。最後は{{NAME}}の小さな行動。来場者への質問で終えない。
+6. 口調・一人称が{{NAME}}のまま。140〜160字。判定（{{OUTCOME}}）と出来事の大きさが合っている。
+</rules>
+<output>JSONだけを返す：{"ok":true か false,"problems":["外れていた決まりの番号と理由（短く）"],"reply":"直した返信（okなら元のまま）"}
+直すときは、元の出来事と物の名前は活かし、決まりに合うように書き直す。</output>`;
+function reviewMission_(idx, r, over) {
+  const f = FUTURES[idx], s = f.sender;
+  const txt = function (v, d) { v = String(v || '').trim(); return v ? v.slice(0, 600) : d; };
+  const rep = { LETTER: txt(over && over.letter, f.letter), NAME: s.name, AGE: s.age, VOICE: f.voice || '', WISH: f.wish,
+    VALUES: (f.values || []).join('／'), PEOPLE: (f.people || []).join('、'), WORDS: (f.words || []).join('、'),
+    REPLY: r.reply.join(''), ITEM: r.item_name, OUTCOME: OUTCOME_LABEL[missionOutcome_(r.score)], SCORE: r.score, CLASH: r.clash || '' };
+  const prompt = PROMPT_REVIEW.replace(/\{\{(\w+)\}\}/g, function (m, k) { return rep[k] !== undefined ? String(rep[k]) : m; });
+  const j = callClaudeJson_(prompt, PROPS.getProperty('REVIEW_MODEL') || PROPS.getProperty('MODEL') || 'claude-sonnet-5-5');
+  const fixed = String(j.reply || '').trim();
+  r.review = (j.ok ? 'OK' : 'NG：' + (j.problems || []).join('／')).slice(0, 300);
+  if (!j.ok && fixed.length >= 90 && fixed.length <= 240) { r.reply_before = r.reply.join(''); r.reply = [fixed]; }
+}
+function callClaudeJson_(promptText, model) {
+  const key = (PROPS.getProperty('ANTHROPIC_API_KEY') || '').trim();
+  if (!key) throw new Error('ANTHROPIC_API_KEY が未設定です');
+  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post', contentType: 'application/json',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ model: model, max_tokens: 3000, messages: [{ role: 'user', content: promptText }] }),
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Claude API error ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+  const text = JSON.parse(res.getContentText()).content.filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('');
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('JSONが見つかりません');
+  return JSON.parse(text.slice(a, b + 1));
 }
 
 function callClaude_(imageBase64, promptText) {
