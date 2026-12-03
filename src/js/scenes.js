@@ -263,7 +263,7 @@ async function pageCamera(){
     const v=$("#v");if(!alive()||!v){stopCam();return}
     v.srcObject=st;await v.play().catch(()=>{});
     const shoot=()=>{
-      if(!v.videoWidth){setPush(tx("camera.btn"),shoot);return}
+      if(!v.videoWidth||!stream){getCam().then(camAttach).catch(()=>{});setPush(tx("camera.btn"),shoot);return}
       const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
       SND.shutter();flash();send(c);
     };
@@ -271,7 +271,7 @@ async function pageCamera(){
     // 映像が止まったら（カメラの切り替え・抜き差し）、開き直してつなぐ
     const watch=setInterval(()=>{if(!alive()){clearInterval(watch);return}
       const live=v.srcObject&&v.srcObject.getVideoTracks().some(t=>t.readyState==="live");
-      if(!live)getCam().catch(()=>{});else camAttach()},1500);cleanup.push(()=>clearInterval(watch));
+      if(!live){if(!camYielded)getCam().catch(()=>{})}else camAttach()},1500);cleanup.push(()=>clearInterval(watch));
     setStatus("撮影できます");setPush(tx("camera.btn"),shoot);
   }catch(e){
     if(!alive())return;

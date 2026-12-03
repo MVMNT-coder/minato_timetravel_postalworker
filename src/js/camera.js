@@ -34,9 +34,18 @@ async function openCam(id){
   }
   throw last||{name:"NotReadableError"};
 }
+// 1台のカメラを、同じPCの複数のウィンドウ（左の画面・消し忘れたタブなど）で取り合わないようにする。
+// カメラを使う側が「使います」と知らせると、ほかのウィンドウはカメラを手放し、自分からは取り返さない。
+// 見えていないタブもカメラを手放す。左の画面（?view=archive）はカメラを使わない。
+let camYielded=false;
+const camBC=("BroadcastChannel" in window)?new BroadcastChannel("mirai_cam"):null;
+if(camBC)camBC.onmessage=e=>{if(e.data?.type==="want"&&stream){releaseCam();camYielded=true;CAM_ERR="別のウィンドウがカメラを使っています"}};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseCam()});
 async function getCam(){
+  if(typeof ARCHIVE_ONLY!=="undefined"&&ARCHIVE_ONLY)throw {code:"archive_view"};
   if(stream&&stream.getVideoTracks().some(t=>t.readyState==="live"))return stream;
   if(!navigator.mediaDevices?.getUserMedia)throw {code:"no_api"};
+  camYielded=false;camBC?.postMessage({type:"want"});await sleep(300);
   let id=lsGet("mirai_cam_id","");
   if(!id){const ext=(await listCams()).find(c=>c.label&&!BUILTIN.test(c.label));if(ext)id=ext.deviceId}
   try{stream=await openCam(id)}
