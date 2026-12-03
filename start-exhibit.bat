@@ -2,8 +2,7 @@
 rem ============================================================
 rem  時空郵便局：展示用の起動ファイル（Windows・2画面）
 rem  メイン画面に体験、左のサブ画面に配達レポートを開きます。
-rem  2つのウィンドウは同じChrome（同じプロフィール）で開くこと。
-rem  プロフィールを分けると、カードが左へ飛ぶ演出とレポートが同期しません。
+rem  起動すると、待機画面の左下にカメラの状態が出ます（カメラOK／カメラNG）。
 rem
 rem  事前の準備：
 rem   1. Windowsの「設定」→「ディスプレイ」で「表示画面を拡張する」を選ぶ
@@ -16,16 +15,17 @@ set "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 set "SUB_X=-1920"
 
-rem 開いているChromeをすべて終了する（別のChromeがカメラを握ったままだと、展示の画面でカメラが開けないため）
+rem 開いているChromeをすべて終了する
+rem  ・Chromeが裏で動いたままだと、下の設定が効かない
+rem  ・別のChromeがカメラを握ったままだと、展示の画面でカメラが開けない
 rem ※ 展示用PCで使う前提。作業中のタブも閉じるので注意
 taskkill /im chrome.exe /f >nul 2>&1
-timeout /t 2 /nobreak >nul
+timeout /t 3 /nobreak >nul
 
-rem カメラの読み込み方：ソニーのカメラは DirectShow で読むと開ける（この設定はChromeを全部終了してから起動したときだけ効く）
-rem 映らなくなったら、下の行の先頭に rem を付けて試す
-set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
+rem カメラはChrome標準の方式で読む。待機画面の左下が「カメラNG」のままなら、start-exhibit-directshow.bat で起動し直す
+set "CAMFIX="
 
-rem サブ画面（左）：配達レポート
+rem サブ画面（左）：配達レポート（カメラは使わない）
 start "" "%CHROME%" %CAMFIX% --new-window --window-position=%SUB_X%,0 --window-size=1920,1080 --start-fullscreen "%URL%?view=archive"
 timeout /t 3 /nobreak >nul
 

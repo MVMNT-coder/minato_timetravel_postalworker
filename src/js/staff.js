@@ -5,6 +5,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
   const el=document.createElement("div");el.id="staff";el.hidden=true;el.innerHTML=`
     <div class="sp-box"><div class="sp-hd"><b>スタッフ用の設定</b><button id="spX">閉じる</button></div>
     <section><h3>カメラ</h3><div class="sp-row"><select id="spCam"></select><button id="spCamUse">このカメラを使う</button><button id="spCamDiag">カメラを診断</button></div>
+      <div class="sp-row"><label><input type="checkbox" id="spCamKeep"> カメラを開いたままにする（ふだんは切る：撮影のたびに閉じて、熱で止まるのを防ぐ）</label></div>
       <video id="spV" autoplay playsinline muted></video><div class="sp-st" id="spCamSt"></div><pre class="sp-st" id="spCamDiagOut" style="white-space:pre-wrap"></pre></section>
     <section><h3>物理ボタン</h3><div class="sp-st">今のキー：<b id="spKeys"></b></div>
       <div class="sp-row"><button id="spLearn">ボタンを登録（押して覚えさせる）</button><button id="spKeyReset">既定に戻す</button></div>
@@ -45,17 +46,18 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
   let learnBack=false;
   const keysUI=()=>{$("#spKeys").textContent=pushCodes().join(" / ");$("#spBackKeys").textContent=backCodes().join(" / ")};
   async function fillCams(){
-    const cams=await listCams(),sel=$("#spCam"),cur=stream?.getVideoTracks()[0]?.getSettings().deviceId||lsGet("mirai_cam_id","");
-    sel.innerHTML=cams.map((c,i)=>`<option value="${esc(c.deviceId)}"${c.deviceId===cur?" selected":""}>${esc(c.label||"カメラ "+(i+1))}</option>`).join("")||"<option>カメラが見つかりません</option>";
-    const why={NotReadableError:"ほかのアプリやウィンドウがカメラを使っている可能性があります（Zoom、カメラアプリ、Imaging Edge Webcam、別のChromeなど）。閉じてから「このカメラを使う」を押してください",NotAllowedError:"Chromeでカメラが許可されていません",OverconstrainedError:"このカメラで使える大きさがありません",NotFoundError:"カメラが見つかりません",TrackEnded:"開いた直後に止まりました（USBケーブル・カメラのUSB設定を確認）"};
-    $("#spCamSt").textContent=`使用中：${camLabel()}${stream&&CAM_INFO?`（${CAM_INFO}）`:""}　／　見つかったカメラ：${cams.length}台`+(!stream&&CAM_ERR?`　／　失敗：${CAM_ERR}${why[CAM_ERR]?`：${why[CAM_ERR]}`:""}`:"");
+    const cams=await listCams(),sel=$("#spCam"),cur=stream?.getVideoTracks()[0]?.label||lsGet("mirai_cam_label","");
+    sel.innerHTML=cams.map((c,i)=>`<option value="${esc(c.deviceId)}"${c.label===cur?" selected":""}>${esc(c.label||"カメラ "+(i+1))}</option>`).join("")||"<option>カメラが見つかりません</option>";
+    const sz=lsGet("mirai_cam_size","");
+    $("#spCamSt").textContent=`使用中：${camLabel()}${stream&&CAM_INFO?`（${CAM_INFO}）`:""}　／　見つかったカメラ：${cams.length}台（${cams.map(c=>c.label||"名前なし").join("、")}）　／　頼み方：${sz||"標準（1280×720目安）"}`+(!stream&&CAM_STATE.status==="error"?`　／　失敗：${CAM_ERR}：${CAM_STATE.msg}`:"");
   }
   async function open(){
     el.hidden=false;keysUI();fillVoice();fillIll?.();
     try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="カメラを起動できません："+(e?.name||e?.code||e)}
     fillCams();
   }
-  function close(){el.hidden=true;learning=false;learnBack=false;$("#spV").srcObject=null;if($("#v"))getCam().catch(()=>{})}
+  function close(){el.hidden=true;learning=false;learnBack=false;$("#spV").srcObject=null;
+    if($("#v"))getCam().catch(()=>{});else if(card.dataset.page!=="request"){stopCam();if(!stream)camSet("closed")}}
   document.addEventListener("keydown",e=>{
     if(e.ctrlKey&&e.shiftKey&&e.code==="KeyS"){e.preventDefault();staffOpen()?close():open();return}
     if(!staffOpen())return;
@@ -76,7 +78,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     const ok=r.some(x=>x.includes("○"));
     o.textContent=head+r.join("\n")+"\n"+(ok?`→「${lsGet("mirai_cam_size","")}」で開くように覚えました`:"→ どの頼み方でも開けませんでした（カメラ本体・USB・ほかのアプリを確認）");
     try{await getCam();$("#spV").srcObject=stream}catch{}b.disabled=false;fillCams()};
-  $("#spCamUse").onclick=async()=>{const id=$("#spCam").value;lsSet("mirai_cam_id",id);releaseCam();try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="切り替えに失敗："+(e?.name||e)}fillCams()};
+  $("#spCamKeep").checked=camKeep();$("#spCamKeep").onchange=e=>lsSet("mirai_cam_keep",e.target.checked?"1":"0");
+  $("#spCamUse").onclick=async()=>{const o=$("#spCam").selectedOptions[0];if(o)lsSet("mirai_cam_label",o.textContent);releaseCam();try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="切り替えに失敗："+(e?.name||e)}fillCams()};
   $("#spLearn").onclick=()=>{learning=true;$("#spLearn").textContent="物理ボタンを押してください…"};
   $("#spLearnB").onclick=()=>{learnBack=true;learning=false;$("#spLearnB").textContent="戻るボタンを押してください…"};
   $("#spBackReset").onclick=()=>{try{localStorage.removeItem("mirai_back_codes")}catch{};keysUI()};

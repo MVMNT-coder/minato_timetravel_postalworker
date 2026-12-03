@@ -1,1 +1,1 @@
-if(ARCHIVE_ONLY)GAL.show();else pageTitle();
+if(ARCHIVE_ONLY)GAL.show();else{pageTitle();camStartupCheck()}

@@ -266,15 +266,13 @@ async function pageCamera(){
       SND.shutter();flash();send(c);
     };
     if(!alive())return;
-    // 映像が止まったら（カメラの切り替え・抜き差し）、開き直してつなぐ
-    const watch=setInterval(()=>{if(!alive()){clearInterval(watch);return}
-      const live=v.srcObject&&v.srcObject.getVideoTracks().some(t=>t.readyState==="live");
-      if(!live){if(!camYielded)getCam().catch(()=>{})}else camAttach()},1500);cleanup.push(()=>clearInterval(watch));
+    // カメラが開き直されたら（止まった・スタッフが切り替えた）、映像をつなぎ直す。開き直しは camera.js が行う
+    const watch=setInterval(()=>{if(!alive()){clearInterval(watch);return}camAttach()},1000);cleanup.push(()=>clearInterval(watch));
     setStatus("撮影できます");setPush(tx("camera.btn"),shoot);
   }catch(e){
     if(!alive())return;
     const why=e?.name==="NotAllowedError"?"カメラの使用が許可されていません。":e?.name==="NotFoundError"||e?.name==="OverconstrainedError"?"カメラが見つかりません。":"カメラを起動できませんでした。";
-    $("#cam").insertAdjacentHTML("beforeend",`<div class="cm-none"><p class="t-lead">${why}</p><p class="t-body">USBカメラの接続を確認してください。${EXHIBIT?"（スタッフ：Ctrl+Shift+S）":"写真を選んで送ることもできます。"}</p><p class="t-cap">${esc(CAM_ERR||camErrName(e))}</p></div>`);
+    $("#cam").insertAdjacentHTML("beforeend",`<div class="cm-none"><p class="t-lead">${why}</p><p class="t-body">USBカメラの接続を確認してください。${EXHIBIT?"（スタッフ：Ctrl+Shift+S）":"写真を選んで送ることもできます。"}</p><p class="t-cap">${esc(camWhy(e))}</p></div>`);
     setStatus("カメラが使えません");
     if(EXHIBIT)setPush(pressLabel("もう一度ためす"),pageCamera);
     else{const pick=()=>{fileIn.click();setPush("写真を選ぶ",pick)};setPush("写真を選ぶ",pick)}
@@ -285,6 +283,7 @@ async function pageCamera(){
 
 /* ---------- 撮った物を送る：撮影した瞬間に、返信と判定をAIに頼み始める（待ち時間を転送の演出で隠す） ---------- */
 function send(srcCanvas){
+  stopCam(); // 撮り終えたらカメラを閉じる（次のお客さんのお願いの画面で開き直す）
   const img=scaled(srcCanvas,1024),thumb=square(srcCanvas,360),gthumb=crop32(srcCanvas,450);
   pageWarp({img,thumb,gthumb,job:startMission(img,thumb,gthumb)});
 }

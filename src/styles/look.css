@@ -173,3 +173,9 @@ body:not(.fxmode) .wt-cta{z-index:46}
 @keyframes scary-last{0%,70%,100%{transform:none;text-shadow:none}72%{transform:translate(3px,-1px) skewX(-8deg);text-shadow:-3px 0 rgba(220,0,0,.6),3px 0 rgba(0,160,200,.35)}76%{transform:translate(-2px,1px);text-shadow:2px 0 rgba(220,0,0,.5)}80%{transform:none}}
 .lt-sign.is-glitch{color:#7a0d0d;animation:scary-last 1.2s steps(1) infinite}
 @media (prefers-reduced-motion:reduce){.letter.is-scary .lt-s.is-last.is-on,.lt-sign.is-glitch{animation:none}}
+
+/* カメラの状態（展示モード・待機画面だけ・スタッフ向け） */
+#camBadge{position:fixed;left:12px;bottom:10px;z-index:60;font-size:12px;line-height:1.4;padding:3px 8px;border-radius:4px;background:rgba(0,0,0,.45);color:#fff;opacity:.55;pointer-events:none;display:none;max-width:60vw}
+#camBadge[data-st=ng]{background:#b3261e;opacity:1}
+body:has(#card[data-page=title]) #camBadge{display:block}
+body:has(#card[data-page=title]) #camBadge[data-st=ok]{opacity:.35}
