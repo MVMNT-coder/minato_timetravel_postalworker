@@ -4,8 +4,8 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
 (function(){
   const el=document.createElement("div");el.id="staff";el.hidden=true;el.innerHTML=`
     <div class="sp-box"><div class="sp-hd"><b>スタッフ用の設定</b><button id="spX">閉じる</button></div>
-    <section><h3>カメラ</h3><div class="sp-row"><select id="spCam"></select><button id="spCamUse">このカメラを使う</button></div>
-      <video id="spV" autoplay playsinline muted></video><div class="sp-st" id="spCamSt"></div></section>
+    <section><h3>カメラ</h3><div class="sp-row"><select id="spCam"></select><button id="spCamUse">このカメラを使う</button><button id="spCamDiag">カメラを診断</button></div>
+      <video id="spV" autoplay playsinline muted></video><div class="sp-st" id="spCamSt"></div><pre class="sp-st" id="spCamDiagOut" style="white-space:pre-wrap"></pre></section>
     <section><h3>物理ボタン</h3><div class="sp-st">今のキー：<b id="spKeys"></b></div>
       <div class="sp-row"><button id="spLearn">ボタンを登録（押して覚えさせる）</button><button id="spKeyReset">既定に戻す</button></div>
       <div class="sp-st">戻るボタン（2つ目の物理ボタン）：<b id="spBackKeys"></b></div>
@@ -70,6 +70,13 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
   },true);
   $("#spX").onclick=close;
   $("#spDev").onclick=()=>{close();DEV.open()};
+  $("#spCamDiag").onclick=async()=>{const b=$("#spCamDiag"),o=$("#spCamDiagOut");b.disabled=true;$("#spV").srcObject=null;
+    const cams=await listCams();o.textContent=`見つかったカメラ：${cams.map(c=>c.label||"(名前なし)").join("、")||"なし"}\n診断中…（20秒ほど）`;
+    const head=o.textContent.split("\n")[0]+"\n";
+    const r=await camDiagnose($("#spCam").value,t=>{o.textContent=head+t});
+    const ok=r.some(x=>x.includes("○"));
+    o.textContent=head+r.join("\n")+"\n"+(ok?`→「${lsGet("mirai_cam_size","")}」で開くように覚えました`:"→ どの頼み方でも開けませんでした（カメラ本体・USB・ほかのアプリを確認）");
+    try{await getCam();$("#spV").srcObject=stream}catch{}b.disabled=false;fillCams()};
   $("#spCamUse").onclick=async()=>{const id=$("#spCam").value;lsSet("mirai_cam_id",id);releaseCam();try{await getCam();$("#spV").srcObject=stream}catch(e){$("#spCamSt").textContent="切り替えに失敗："+(e?.name||e)}fillCams()};
   $("#spLearn").onclick=()=>{learning=true;$("#spLearn").textContent="物理ボタンを押してください…"};
   $("#spLearnB").onclick=()=>{learnBack=true;learning=false;$("#spLearnB").textContent="戻るボタンを押してください…"};

@@ -10,9 +10,36 @@ const camErrName=e=>e?.name||e?.code||String(e||"");
 // Windows では、カメラが対応していない大きさを頼むと起動に失敗したり、すぐ止まったりする（ソニーのカメラなど）。
 // 大きさを 1080p → 720p → 指定なし の順に下げて試す。ほかのアプリが使っていて開けないとき（NotReadableError）は少し待ってもう一度。
 const CAM_SIZES=[{width:{ideal:1920},height:{ideal:1080}},{width:{ideal:1280},height:{ideal:720}},{}];
+// 診断で見つかった「このカメラで開ける頼み方」（スタッフ用パネルの「カメラを診断」で覚える）を最初に試す
+const CAM_TRY=[
+  ["指定なし",{}],
+  ["1920×1080",{width:{exact:1920},height:{exact:1080}}],
+  ["1280×720",{width:{exact:1280},height:{exact:720}}],
+  ["1024×576",{width:{exact:1024},height:{exact:576}}],
+  ["640×480",{width:{exact:640},height:{exact:480}}],
+  ["640×360",{width:{exact:640},height:{exact:360}}],
+  ["1280×720・30fps",{width:{exact:1280},height:{exact:720},frameRate:{exact:30}}],
+  ["1024×576・30fps",{width:{exact:1024},height:{exact:576},frameRate:{exact:30}}]];
+function camSizes(){const k=lsGet("mirai_cam_size","");const hit=CAM_TRY.find(x=>x[0]===k);return hit?[hit[1],...CAM_SIZES]:CAM_SIZES}
+async function camDiagnose(id,log){
+  releaseCam();await sleep(800);const out=[];
+  for(const [name,c] of CAM_TRY){
+    let s=null,res;
+    try{s=await navigator.mediaDevices.getUserMedia({video:id?{...c,deviceId:{exact:id}}:c,audio:false});await sleep(600);
+      const t=s.getVideoTracks()[0];if(!t||t.readyState!=="live")throw {name:"TrackEnded"};const st=t.getSettings();res=`○ ${st.width}×${st.height}`}
+    catch(e){res="× "+camErrName(e)}
+    if(s)s.getTracks().forEach(t=>t.stop());
+    out.push(`${name}：${res}`);log(out.join("\n"));
+    await sleep(700);
+  }
+  // 開けた中で、いちばん大きく撮れる頼み方を覚える
+  const ok=out.filter(x=>x.includes("○")).sort((a,b)=>parseInt(b.split("○ ")[1])-parseInt(a.split("○ ")[1]))[0];
+  if(ok)lsSet("mirai_cam_size",ok.split("：")[0]);
+  return out;
+}
 async function openCam(id){
   let last=null;
-  for(const size of CAM_SIZES){
+  for(const size of camSizes()){
     for(let tryNo=0;tryNo<2;tryNo++){
       let s=null;
       try{
