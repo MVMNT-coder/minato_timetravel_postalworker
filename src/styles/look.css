@@ -150,3 +150,6 @@ body:not(.fxmode) .wt-cta{z-index:46}
 .sc-request .rq-call p{font-size:var(--fs-lead)}
 .sc-request .rq-btn{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6)}
 .sc-request>*{margin-left:0;margin-right:0;text-align:left;justify-self:start}
+
+/* 返事を待つ：届いた封筒と下の文が重ならないように、封筒を上に小さめに */
+.sc-wait .wt-env{top:30%;width:min(28%,calc(var(--u)*24))}
