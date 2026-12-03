@@ -47,13 +47,18 @@ async function getCam(){
   if(!navigator.mediaDevices?.getUserMedia)throw {code:"no_api"};
   camYielded=false;camBC?.postMessage({type:"want"});await sleep(300);
   let id=lsGet("mirai_cam_id","");
-  if(!id){const ext=(await listCams()).find(c=>c.label&&!BUILTIN.test(c.label));if(ext)id=ext.deviceId}
+  // 覚えているカメラのIDが今は無いとき（Chromeの起動のしかたを変えると、同じカメラでもIDが変わる）は、名前で探し直す
+  const cams=await listCams();
+  if(id&&cams.length&&cams[0].deviceId&&!cams.some(c=>c.deviceId===id)){
+    const nm=lsGet("mirai_cam_label",""),hit=nm&&cams.find(c=>c.label===nm);
+    id=hit?hit.deviceId:"";lsSet("mirai_cam_id",id);
+  }
+  if(!id){const ext=cams.find(c=>c.label&&!BUILTIN.test(c.label));if(ext)id=ext.deviceId}
   try{stream=await openCam(id)}
   catch(e){
     if(!id||e?.name==="NotAllowedError")throw e;
     // 登録したカメラで開けないときは、使えるカメラで開く
-    const saved=CAM_ERR;
-    try{stream=await openCam("")}catch(e2){CAM_ERR=saved;throw e}
+    try{stream=await openCam("")}catch(e2){throw e2}
   }
   // 初回の許可後はカメラ名が取れるので、外部カメラがあれば切り替える
   if(!lsGet("mirai_cam_id","")){
@@ -61,6 +66,7 @@ async function getCam(){
     const ext=(await listCams()).find(c=>c.label&&!BUILTIN.test(c.label));
     if(ext&&cur&&ext.deviceId!==cur){releaseCam();try{stream=await openCam(ext.deviceId)}catch(e){stream=await openCam(cur)}}
   }
+  {const lb=stream.getVideoTracks()[0]?.label;if(lb)lsSet("mirai_cam_label",lb)}
   stream.getVideoTracks().forEach(t=>t.onended=()=>{stream=null;CAM_ERR="カメラが止まりました"});
   camAttach();
   return stream;
