@@ -35,8 +35,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
       <div class="sp-row"><button id="spFx">${FXMODE?"OFFにする":"ONにする"}</button>
       <label>外周の幅（片側） <select id="spFxM">${[3,5,8,10,12,15].map(v=>`<option value="${v}">${v}%</option>`).join("")}</select></label>
       <button id="spFxTest">演出を順番にテスト</button></div></section>
-    <section><h3>表示する時間・自動リセット</h3><div class="sp-row"><label>同封の写真を表示する時間（既定10秒） <select id="spRes">${[5,7,10,15,20].map(v=>`<option value="${v}">${v}秒</option>`).join("")}</select></label></div>
-      <div class="sp-st">操作がないまま、撮影の画面は60秒、お願いの画面は120秒たつと最初の画面に戻ります。ほかの画面は自動で進みます。</div></section>
+    <section><h3>表示する時間・自動リセット</h3><div class="sp-st">操作がないまま、撮影の画面は60秒、お願いの画面は120秒たつと最初の画面に戻ります。未来を選ぶ画面と同封の写真の画面は、押すまで待ちます。</div></section>
     <section><h3>配達レポート（左の画面）</h3><div class="sp-row"><button id="spGal">配達レポートを開く（Gキー）</button></div><div class="sp-st">サブディスプレイには、URLに ?view=archive を付けて別のウィンドウで開きます。</div></section>
     <section><h3>セリフと画面の文字</h3><div class="sp-row"><button id="spDev">開発者画面を開く（Ctrl+Shift+E）</button></div></section>
     <section><h3>リセット</h3><div class="sp-row"><button id="spReset" class="warn">最初の画面に戻す（強制リセット）</button><button id="spReload">ページを再読み込み</button></div></section>
@@ -122,7 +121,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
       im.src=d.image;im.hidden=false;st.textContent=`OK（${d.model}）`;
     }catch(e){st.textContent="失敗："+String(e.message||e).slice(0,200)}
   };
-  $("#spRes").value=String(IDLE.photoSec());$("#spRes").onchange=e=>IDLE.setPhotoSec(Number(e.target.value));
+
   {const sl=$("#spLite"),v=LITE.power();sl.value=String([1,.7,.4,0].reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a));sl.onchange=()=>LITE.setPower(Number(sl.value));
    $("#spLiteTest").onclick=async()=>{close();for(const [m,ms] of [["warp",5000],["arrive",2500],["read",2500],["pulse",4000],["saved",4000],["partial",3000],["lost",3500]]){LITE.set(m,{force:true});if(m==="arrive")LITE.whiteout();await sleep(ms)}LITE.page(card.dataset.page)}}
   // 振り返り

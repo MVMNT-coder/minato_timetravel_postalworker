@@ -396,8 +396,8 @@ function pagePhoto(r){
   // 想像図が間に合わなければ、差出人の世界の絵を出す（想像図はあとで左の画面に届く）
   const fallback=()=>{if(!alive()||shown)return;const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";const art=worldArtEl(futureIdx);box.append(art);drawIn(art,50,800);LITE.set("none");
     $(".ph-cap").classList.remove("is-wait");cap(tx("photo.fbCap",{name:future.name}),tx("photo.fbNote"))};
-  // 写真を見せる時間は、スタッフ用パネルで変えられる（既定10秒）
-  const showFor=()=>{nextReset();pageFilled=false;autoNext(IDLE.photoSec()*1000,()=>pageVerdict(r))};
+  // 写真はじっくり見てもらう：自動では進まず、ボタンを押したら結果の画面へ
+  const showFor=()=>{nextReset();pageFilled=false;setNote("");setPush(null,()=>pageVerdict(r));nextEl.textContent="次へ";nextEl.hidden=false};
   if(r._ill){put(r._ill);showFor();return}
   // まだ届いていなければ、ミナトが探しに行っている間、最大25秒待つ（押せば待たずに次へ）
   const WAIT=25000;
