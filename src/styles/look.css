@@ -142,3 +142,11 @@ body:not(.fxmode) .wt-cta{z-index:46}
 .wt-anim.is-out{animation:none;opacity:0;transform:translate(-50%,-50%) scale(.96)}
 /* 手紙の便せん：文節で折り返すと行末に大きな空きができるので、ふつうに詰めて折り返す */
 .letter .lt-body{word-break:normal;line-break:strict}
+
+/* お願い：お願いの文だけを大きく。「決まったら押してね」はその下に。下の段（ボタン）に重ならない大きさ */
+.sc-request{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:var(--s-4);min-height:0}
+.sc-request .rq-text{font-size:calc(var(--u)*3.8);line-height:1.45;max-width:24em;letter-spacing:-.02em}
+.sc-request .rq-call{margin-top:0}
+.sc-request .rq-call p{font-size:var(--fs-lead)}
+.sc-request .rq-btn{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6)}
+.sc-request>*{margin-left:0;margin-right:0;text-align:left;justify-self:start}

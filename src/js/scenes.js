@@ -213,10 +213,10 @@ function pageRequest(){
   const f=future;
   const alive=scene("request",`<section class="sc sc-request">
     <p class="t-cap">${esc(tx("request.label",{name:f.name}))}</p>
-    <p class="rq-text">${f.rql.map(x=>`<span>${esc(x)}</span>`).join("")}</p>
-    <div class="rq-hint"><span class="t-cap">${esc(tx("request.hintLabel"))}</span><p class="t-lead">${esc(f.hint)}</p><p class="t-lead rq-shelf">${esc(tx("request.shelf"))}</p></div>
+    <p class="rq-text">${esc(f.request)}</p>
     <div class="rq-call" id="rqCall" hidden><span class="rq-btn" aria-hidden="true"></span><p>${esc(tx("request.ready"))}</p></div>
   </section>`,{chapter:3});
+  // 画面はお願いの文だけ（選び方のヒントと棚の案内は、文字が多くなるので出さない。棚の案内はミナトの声で伝える）
   pageFill(500+speechMs(f.request)+speechMs(tx("request.shelfSay"))+speechMs(tx("request.ready")));
   (async()=>{
     setNote(`${f.name}の声`);await sleep(500);if(!alive())return;SND.tick();
