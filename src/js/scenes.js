@@ -177,7 +177,7 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false,
     </article>
   </section>`,{chapter,status});
   document.body.dataset.calm="1";
-  if(scary){$(".letter").classList.add("is-scary");LITE.set("scary",{force:true});SND.mood&&SND.mood("lost")}
+  if(scary){$(".letter").classList.add("is-scary");LITE.set("scary",{force:true});SND.horror()}
   // 左に差出人の世界の絵。右は縦長の便せんで、全文が入る大きさまで文字を小さくする（文字は見えないだけで、場所はとってある）
   const art=worldArtEl(futureIdx);$("#ltArt").append(art);drawIn(art,40,600);
   const pp=$(".letter");
@@ -196,6 +196,8 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false,
     for(let i=0;i<sent.length;i++){
       await ready(sent[i],vo);if(!alive())return;
       els[i].classList.add("is-on");if(!i)SND.tick();
+      // ホラーの回：最後の1文の前に、長い沈黙。それから鋭い音と光で一気に出す
+      if(scary&&i===sent.length-1&&i>0){await sleep(1800);if(!alive())return;SND.sting();LITE.set("scary2",{force:true});els[i].classList.add("is-last")}
       const skipped=await talk(sent[i],vo);if(!alive())return;
       // 途中で押したら、残りの文を全部一度に出して、声を止める（ページは進めない。読んでから次へ）
       if(skipped){VOICE.stop();rest=sent.slice(i).join("");for(let j=i;j<els.length;j++)els[j].classList.add("is-on","is-done");break}
@@ -204,7 +206,7 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false,
     if(!alive())return;
     // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
     // 怖い回：読み終わったら、ミナトがひと言で空気を戻す
-    if(scary){LITE.set("read",{force:true});setNote("ミナトの声");const fl=tx("reply.scary");await ready(fl);if(!alive())return;await talk(fl);if(!alive())return}
+    if(scary){await sleep(1500);if(!alive())return;const sg=$(".lt-sign");if(sg){sg.classList.add("is-glitch");sg.textContent="いま、あなたのそばより"}await sleep(2200);if(!alive())return;LITE.set("read",{force:true});SND.mood("base");setNote("ミナトの声");const fl=tx("reply.scary");await ready(fl);if(!alive())return;await talk(fl);if(!alive())return}
     if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(rest?Math.max(3000,readMs(rest)):1600,next);
   })();
 }
@@ -372,7 +374,7 @@ async function pageWait(d){
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
   mark(()=>pageReply(r));VOICE.setExtra(r.yomi);
-  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn"),slow:true,scary:!!r._scary});
+  letterPage({page:"reply",text:r.reply.join("")+(r._scary?"":tx("reply.enclose")),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn"),slow:true,scary:!!r._scary});
 }
 
 /* ---------- 13. 同封の写真：想像図を大きく見せるだけ ---------- */

@@ -166,6 +166,9 @@ const SND=(()=>{
       [523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,2.2,{type:"sine",vol:.06,at:.05+i*.08}));
       setTimeout(()=>bgmDuck(1,1.5),900);
     },
+    // ホラーの回：BGMを消して、低いうなりだけにする／最後の1文で鋭い音
+    horror(){bgmDuck(0,.8);tone(49,14,{type:"sawtooth",vol:.035});tone(51.5,14,{type:"sine",vol:.05})},
+    sting(){noise(.6,{vol:.22,f:700,q:.4});tone(1480,.9,{type:"sawtooth",vol:.04,slide:240});tone(41,1.6,{type:"square",vol:.05})},
     glitch(){for(let i=0;i<7;i++)tone(200+Math.random()*1800,.05,{type:"square",vol:.06,at:i*.09})},
     stamp(){tone(90,.25,{vol:.5,slide:50});noise(.1,{vol:.4,f:1200,q:.8})},
     unlock(){unlock()},

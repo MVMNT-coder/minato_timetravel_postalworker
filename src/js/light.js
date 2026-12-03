@@ -70,6 +70,7 @@ const LITE=(()=>{
       case "arrive":{const f=Math.exp(-t/1.1);edge(O,I*(.55*f+.12*Math.max(0,1-t/4)),.28);center("255,170,90",I*.18*f,D*.5);break}
       case "pulse":{const b=beat(t);edge(O,I*(.06+.2*b),.18);vignette(.3*I);break}
       case "warp":{const k=Math.min(1,t/(s.o.sec||5));dim(.45*I);if(!reduce)tunnel(k,dt,I);center(O,I*(.1+.45*k),D*(.12+.28*k));streaks(k,dt,I*.8);edge("255,255,255",I*.08*k,.12);break}
+      case "scary2":{const fl=t<.12||(t>.5&&t<.6);dim(I*(fl?.05:.62));if(fl)center("255,255,255",I*.5,D*.7);vignette(.85*I,.15);edge("150,0,0",I*.22,.22);break}
       case "scary":{const fl=(t>1.2&&t<1.5)||(t>2.1&&t<2.3)||(t%9>6.6&&t%9<6.8);dim(I*(fl?.55:.28));vignette(.75*I,.2);edge("120,0,0",I*.12,.18);break}
       case "glow":edge(O,I*(.1+.04*Math.sin(t*1.2)),.2);break;
       case "saved":{ // オレンジの光が中心から大きく広がり、あたたかい光が残る
