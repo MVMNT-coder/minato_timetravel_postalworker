@@ -379,6 +379,7 @@ const PROMPT_MISSION = `<role>
    - どの価値観がこの物とぶつかるかを1つ選ぶ（value_used）
    - その価値観を持つ人が、この物を受け取ってから取った行動を、ひとつの出来事として組み立てる
    - 写真の物の特徴は1つだけ拾う
+   - 書き始める前に、来場者が「えっ」と驚く一文（surprise）を先に決める（<writing> の目標を参照）。返信は、この一文に向かって組み立て、後半に置く。驚きのない返信は失敗作として書き直す
    - 最後の1文は、小さな行動で終える
 3. <scoring> の3項目で点数をつけ、合計を score にする。
 4. 合計点の帯に合わせて、<writing> のルールで reply・reason・gap_line・ill_scene を書く。
@@ -456,7 +457,7 @@ const PROMPT_MISSION = `<role>
 </writing>
 
 <examples>
-これは点数の目安と口調の参考のためだけのお手本。物・出来事・行動・言い回し・締め方・数字は借りない。似た展開になったら書き直す。
+これは点数の目安と口調の参考のためだけのお手本。お手本には驚きの一文が弱いものもある。驚きの強さはお手本に合わせず、<writing> の目標どおりにする。物・出来事・行動・言い回し・締め方・数字は借りない。似た展開になったら書き直す。
 同じ物に4つの視点で書いたお手本（練り梅）がある場合：届いた物が練り梅なら、そのお手本どおりに書いてよい。練り梅以外の物では、型をなぞらず、その物の細部から毎回新しく考える。
 {{EXAMPLES}}
 </examples>
@@ -984,7 +985,8 @@ const PROMPT_REVIEW = `<role>あなたは展示ゲームの編集者。2045年�
 5. 手紙の願いへの答え・手がかりが結末で見える。最後は{{NAME}}の小さな行動。来場者への質問で終えない。
 6. 口調・一人称が{{NAME}}のまま。140〜160字。判定（{{OUTCOME}}）と出来事の大きさが合っている。
 </rules>
-<output>JSONだけを返す：{"ok":true か false,"problems":["外れていた決まりの番号と理由（短く）"],"reply":"直した返信（okなら元のまま）"}
+<output>JSONだけを返す：{"surprise":"返信の中で、来場者が「えっ」と驚く一文をそのまま抜き出す。なければ空","ok":true か false,"problems":["外れていた決まりの番号と理由（短く）"],"reply":"直した返信（okなら元のまま）"}
+surprise が空、またはただの感想・あるあるなら、決まり8に外れている（ok は false）。
 直すときは、元の出来事と物の名前は活かし、決まりに合うように書き直す。</output>`;
 function reviewMission_(idx, r, over) {
   const f = FUTURES[idx], s = f.sender;
@@ -996,6 +998,7 @@ function reviewMission_(idx, r, over) {
   const j = callClaudeJson_(prompt, PROPS.getProperty('REVIEW_MODEL') || textModel_());
   const fixed = String(j.reply || '').trim();
   r.review = (j.ok ? 'OK' : 'NG：' + (j.problems || []).join('／')).slice(0, 300);
+  if (j.surprise) r.surprise = String(j.surprise).trim().slice(0, 80);
   if (!j.ok && fixed.length >= 90 && fixed.length <= 240) { r.reply_before = r.reply.join(''); r.reply = [fixed]; }
 }
 function callClaudeJson_(promptText, model) {
