@@ -7,7 +7,7 @@
  *
  * 設定は「プロジェクトの設定 > スクリプト プロパティ」で行う：
  *   ANTHROPIC_API_KEY  （必須）Claude API のキー
- *   MODEL              （任意）既定は claude-sonnet-5-5
+ *   MODEL_V2           （任意）返信・チェックに使うモデル。既定は claude-opus-5-5（以前の MODEL は使わない）
  *   RATE_PER_MIN       （任意）1分あたりの受付上限。既定 60（1回の体験で、判定と想像図の2回呼ぶ）
  *   ILLUST_MODEL       （任意）想像図を描くモデル。既定は MODEL と同じ
  *   SAVE_IMAGES        （任意）"false" にすると写真を保存しない
@@ -853,7 +853,7 @@ function callClaudeText_(promptText) {
     method: 'post',
     contentType: 'application/json',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: PROPS.getProperty('ILLUST_MODEL') || PROPS.getProperty('MODEL') || 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content: promptText }] }),
+    payload: JSON.stringify({ model: PROPS.getProperty('ILLUST_MODEL') || textModel_(), max_tokens: 4000, messages: [{ role: 'user', content: promptText }] }),
     muteHttpExceptions: true
   });
   const code = res.getResponseCode();
@@ -961,7 +961,7 @@ function reviewMission_(idx, r, over) {
     VALUES: (f.values || []).join('／'), PEOPLE: (f.people || []).join('、'), WORDS: (f.words || []).join('、'),
     REPLY: r.reply.join(''), ITEM: r.item_name, OUTCOME: OUTCOME_LABEL[missionOutcome_(r.score)], SCORE: r.score, CLASH: r.clash || '' };
   const prompt = PROMPT_REVIEW.replace(/\{\{(\w+)\}\}/g, function (m, k) { return rep[k] !== undefined ? String(rep[k]) : m; });
-  const j = callClaudeJson_(prompt, PROPS.getProperty('REVIEW_MODEL') || PROPS.getProperty('MODEL') || 'claude-sonnet-5-5');
+  const j = callClaudeJson_(prompt, PROPS.getProperty('REVIEW_MODEL') || textModel_());
   const fixed = String(j.reply || '').trim();
   r.review = (j.ok ? 'OK' : 'NG：' + (j.problems || []).join('／')).slice(0, 300);
   if (!j.ok && fixed.length >= 90 && fixed.length <= 240) { r.reply_before = r.reply.join(''); r.reply = [fixed]; }
@@ -982,11 +982,13 @@ function callClaudeJson_(promptText, model) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
+// 返信とチェックに使うモデル（2026-12-03 Sonnet 5.5 → Opus 5.5 に変更。以前のスクリプト プロパティ MODEL は見ない）
+function textModel_() { return PROPS.getProperty('MODEL_V2') || 'claude-opus-5-5'; }
 function callClaude_(imageBase64, promptText) {
   const key = (PROPS.getProperty('ANTHROPIC_API_KEY') || '').trim();
   if (!key) throw new Error('ANTHROPIC_API_KEY が未設定です');
   const payload = {
-    model: PROPS.getProperty('MODEL') || 'claude-sonnet-5-5',
+    model: textModel_(),
     max_tokens: 8000,
     messages: [{
       role: 'user',
@@ -1076,7 +1078,7 @@ function testClaude() {
     method: 'post',
     contentType: 'application/json',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: PROPS.getProperty('MODEL') || 'claude-sonnet-5-5', max_tokens: 20, messages: [{ role: 'user', content: 'ping' }] }),
+    payload: JSON.stringify({ model: textModel_(), max_tokens: 20, messages: [{ role: 'user', content: 'ping' }] }),
     muteHttpExceptions: true
   });
   console.log('status:', res.getResponseCode());
