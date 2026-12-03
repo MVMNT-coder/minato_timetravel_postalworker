@@ -280,6 +280,8 @@ async function pageCamera(){
     setStatus("カメラが使えません");
     if(EXHIBIT)setPush(pressLabel("もう一度ためす"),pageCamera);
     else{const pick=()=>{fileIn.click();setPush("写真を選ぶ",pick)};setPush("写真を選ぶ",pick)}
+    // カメラが空くのを待って、自動でつなぎ直す（Windowsでは、前に使っていた所が手放すまで数秒かかることがある）
+    if(e?.name!=="NotAllowedError"){let n=0;const retry=async()=>{if(!alive()||++n>20)return;try{await getCam();if(alive())pageCamera()}catch{if(alive())setTimeout(retry,3000)}};setTimeout(retry,3000)}
   }
 }
 

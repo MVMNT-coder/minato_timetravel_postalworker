@@ -21,10 +21,9 @@ rem ※ 展示用PCで使う前提。作業中のタブも閉じるので注意
 taskkill /im chrome.exe /f >nul 2>&1
 timeout /t 2 /nobreak >nul
 
-rem カメラの読み込み方（ふだんは空のまま）
-rem カメラが「NotReadableError」で開けないときだけ、下の行の先頭の rem を消して試す（DirectShow で読む）
-set "CAMFIX="
-rem set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
+rem カメラの読み込み方：ソニーのカメラは DirectShow で読むと開ける（この設定はChromeを全部終了してから起動したときだけ効く）
+rem 映らなくなったら、下の行の先頭に rem を付けて試す
+set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
 
 rem サブ画面（左）：配達レポート
 start "" "%CHROME%" %CAMFIX% --new-window --window-position=%SUB_X%,0 --window-size=1920,1080 --start-fullscreen "%URL%?view=archive"
