@@ -180,9 +180,13 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}
   // 左に差出人の世界の絵。右は縦長の便せんで、全文が入る大きさまで文字を小さくする（文字は見えないだけで、場所はとってある）
   const art=worldArtEl(futureIdx);$("#ltArt").append(art);drawIn(art,40,600);
   const pp=$(".letter");
+  // はみ出し判定：最後の行（署名）の下端が、便せんの内側（下の余白の上）に収まっているか
+  const over=()=>{const last=pp.lastElementChild,pr=pp.getBoundingClientRect(),pb=parseFloat(getComputedStyle(pp).paddingBottom)||0;
+    return pp.scrollHeight>pp.clientHeight+1||(last&&last.getBoundingClientRect().bottom>pr.bottom-pb*.4)};
   const fit=()=>{if(!alive())return;pp.style.removeProperty("--fs");let fs=parseFloat(getComputedStyle(pp).fontSize);
-    for(let n=0;n<40&&pp.scrollHeight>pp.clientHeight+1&&fs>14;n++){fs*=.96;pp.style.setProperty("--fs",fs+"px")}};
-  fit();document.fonts?.ready.then(fit); // 手書きの書体が読み込まれたら測り直す
+    for(let n=0;n<50&&over()&&fs>12;n++){fs*=.96;pp.style.setProperty("--fs",fs+"px")}};
+  // 手書きの書体は使われてから読み込まれるので、何度か測り直す
+  fit();document.fonts?.ready.then(fit);[300,1000,2500].forEach(ms=>setTimeout(fit,ms));
   setNote(`${future.name}の声`);
   pageFill(700+sent.reduce((a,x)=>a+speechMs(x)*(slow?1.2:1)+(slow?500:0),0)+(push?0:1600));
   (async()=>{
