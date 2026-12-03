@@ -15,9 +15,16 @@ set "URL=https://mvmnt-coder.github.io/minato_timetravel_postalworker/index.html
 set "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe"
 if not exist "%CHROME%" set "CHROME=C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
 set "SUB_X=-1920"
-rem カメラ：Windowsで一部のカメラ（ソニーなど）が NotReadableError で開けないため、カメラの読み込み方を DirectShow に切り替える
-rem （Chromeがすでに開いていると効かない。Chromeを全部閉じてから、このファイルを実行する）
-set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
+
+rem 開いているChromeをすべて終了する（別のChromeがカメラを握ったままだと、展示の画面でカメラが開けないため）
+rem ※ 展示用PCで使う前提。作業中のタブも閉じるので注意
+taskkill /im chrome.exe /f >nul 2>&1
+timeout /t 2 /nobreak >nul
+
+rem カメラの読み込み方（ふだんは空のまま）
+rem カメラが「NotReadableError」で開けないときだけ、下の行の先頭の rem を消して試す（DirectShow で読む）
+set "CAMFIX="
+rem set "CAMFIX=--disable-features=MediaFoundationVideoCapture"
 
 rem サブ画面（左）：配達レポート
 start "" "%CHROME%" %CAMFIX% --new-window --window-position=%SUB_X%,0 --window-size=1920,1080 --start-fullscreen "%URL%?view=archive"
