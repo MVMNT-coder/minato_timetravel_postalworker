@@ -164,7 +164,7 @@ function pageArrive(){
 // 手書きの書体にない記号（〜など）は、ふつうの書体で出す
 const NO_HAND=/[〜～♪☆★]/;
 const inkChars=t=>[...t].map((c,i)=>`<i style="--i:${i}"${NO_HAND.test(c)?' class="lt-fb"':""}>${esc(c)}</i>`).join("");
-function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}){
+function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false,scary=false}){
   // slow：返信の手紙。ゆっくり読み、文と文のあいだも長めにあける（意味を考えながら読めるように）
   const vo=slow?{story:futureIdx,slow:true,gap:1200}:{story:futureIdx};
   const sent=sentences(text);
@@ -177,6 +177,7 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}
     </article>
   </section>`,{chapter,status});
   document.body.dataset.calm="1";
+  if(scary){$(".letter").classList.add("is-scary");LITE.set("scary",{force:true});SND.mood&&SND.mood("lost")}
   // 左に差出人の世界の絵。右は縦長の便せんで、全文が入る大きさまで文字を小さくする（文字は見えないだけで、場所はとってある）
   const art=worldArtEl(futureIdx);$("#ltArt").append(art);drawIn(art,40,600);
   const pp=$(".letter");
@@ -202,6 +203,8 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false}
     $(".lt-sign")?.classList.add("is-on");
     if(!alive())return;
     // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
+    // 怖い回：読み終わったら、ミナトがひと言で空気を戻す
+    if(scary){LITE.set("read",{force:true});setNote("ミナトの声");const fl=tx("reply.scary");await ready(fl);if(!alive())return;await talk(fl);if(!alive())return}
     if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(rest?Math.max(3000,readMs(rest)):1600,next);
   })();
 }
@@ -289,14 +292,14 @@ function startMission(img,thumb,gthumb){
     try{
       if(!window.GAS_URL)throw {code:"no_config"};
       const image=img.toDataURL("image/jpeg",.85).split(",")[1];
-      const r=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({image,mode:"mission",story:futureIdx,letter:future.letter.join(""),request:future.request,gthumb:gthumb.split(",")[1]}),signal:AbortSignal.timeout(90000)});
+      const r=await fetch(window.GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({image,mode:"mission",story:futureIdx,letter:future.letter.join(""),request:future.request,scary:SCARY.roll(),gthumb:gthumb.split(",")[1]}),signal:AbortSignal.timeout(90000)});
       const t=await r.text();let d;
       try{d=JSON.parse(t)}catch{throw {code:"bad_response",detail:"GASからJSON以外の応答（"+r.status+"）。デプロイのアクセス権が「全員」か、URLが /exec で終わっているか確認してください。"}}
       if(!d.ok)throw {code:d.error||"server_error",detail:d.detail};
       if(d.stats)setTally(d.stats);
       const res=d.result;res._row=Number(d.row)||0;
       res.reply=Array.isArray(res.reply)?res.reply:[String(res.reply||"")];
-      res._score=Math.max(0,Math.min(100,Number(res.score)||0));res._o=outcomeOf(res._score);
+      res._scary=!!res.scary;res._score=Math.max(0,Math.min(100,Number(res.score)||0));res._o=outcomeOf(res._score);
       res.thumb=thumb;
       // 同封の写真は、返信を読んでいるあいだに描いてもらう
       res._illP=fetchIllust(res,res._o,thumb).catch(()=>null);
@@ -369,7 +372,7 @@ async function pageWait(d){
 /* ---------- 12. 返信の手紙：便せん1枚。最後に「写真を1枚、同封します。」 ---------- */
 function pageReply(r){
   mark(()=>pageReply(r));VOICE.setExtra(r.yomi);
-  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn"),slow:true});
+  letterPage({page:"reply",text:r.reply.join("")+tx("reply.enclose"),hand:future.hand,to:tx("reply.to"),sign:tx("letter.sign",{name:future.name}),next:()=>pagePhoto(r),status:"返事を受信中",chapter:4,push:tx("reply.btn"),slow:true,scary:!!r._scary});
 }
 
 /* ---------- 13. 同封の写真：想像図を大きく見せるだけ ---------- */

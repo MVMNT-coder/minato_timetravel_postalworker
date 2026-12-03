@@ -160,3 +160,9 @@ body:not(.fxmode) .wt-cta{z-index:46}
 @keyframes wp-dive{0%{transform:translateZ(0) rotateX(0)}15%{transform:translateZ(-60px) rotateX(4deg)}100%{transform:translateZ(-2600px) rotateX(10deg);opacity:.25}}
 @media (prefers-reduced-motion:reduce){.sc-warp #txc{animation:none}}
 .sc-warp #txc.is-arrived{animation:none;transform:none;opacity:1;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s}
+
+/* 怖い回：文字がときどき小さく乱れる */
+.letter.is-scary .lt-s.is-on{animation:scary-jit 5.2s steps(1) infinite}
+.letter.is-scary .lt-s.is-on:nth-child(3n){animation-delay:-1.7s}.letter.is-scary .lt-s.is-on:nth-child(3n+1){animation-delay:-3.4s}
+@keyframes scary-jit{0%,93%,100%{transform:none;opacity:1;text-shadow:none}94%{transform:translateX(2px);opacity:.75;text-shadow:-2px 0 rgba(200,0,0,.45)}96%{transform:translateX(-1px) skewX(-6deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.letter.is-scary .lt-s.is-on{animation:none}}

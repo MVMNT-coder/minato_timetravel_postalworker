@@ -383,6 +383,7 @@ const PROMPT_MISSION = `<role>
 3. <scoring> の3項目で点数をつけ、合計を score にする。
 4. 合計点の帯に合わせて、<writing> のルールで reply・reason・gap_line・ill_scene を書く。
 5. <self_check> で見直し、合わなければ直してから出力する。
+{{SCARY}}
 </task>
 
 <scoring>
@@ -500,6 +501,18 @@ function todaySelf_(f) {
 
 // 未来ごとの情報を入れて、返信と判定のプロンプトを組み立てる
 // over：画面の開発者画面で直した手紙・お願い（あれば、こちらを使う）
+const PROMPT_SCARY = `<scary>
+この回は「怖い回」。返信の手紙を、2045年の未来人ならではの、ぞっとする手紙にする。点数のつけ方はいつもどおり。
+- 怖さの種類：未来の技術でこちらのことが知られている／記録や履歴の中に、あるはずのない「今日」や「あなた」がある／時間がずれている／画面の向こうからこちらが見えている。未来人の怖さを存分に出す。
+- {{NAME}}本人は大真面目で、悪気はない。淡々と書くほど怖い。口調と一人称はいつもどおり。
+- 送られた物と、{{NAME}}の当たり前（価値観）から怖さを作る。意味は一読でわかるように書く（何が怖いのかが伝わること）。
+- けが・死・暴力・病気を思わせる言葉、はっきりした脅しは書かない。
+- 例（真似しない）：
+  ・ミノリ：いただいたお菓子の成分から、あなたの健康スコアを推定しました。2026年のあなたは62点です。……19年後のあなたのスコアも、もう出ています。わたしは知っています。お伝えはしません。数値的には、そのほうがいいので。
+  ・ツムギ：このハンカチのタグを読ませたら、前の持ち主はあんた一人やった。使った日も場所も、全部残っててん。いちばん新しい記録は、今日。場所は、あんたの家の玄関。……なんで今日の分まであるんやろ。
+  ・ソラ：写真の端に、窓の外がちょっとだけ写ってました。僕の部屋の壁で、その景色を再現してみたよ。いま、あなたの家の前の道を、画面で歩いてます。なかなか、部屋もいい趣味してるんですね。
+</scary>`;
+
 function buildMissionPrompt_(idx, recent, over) {
   const f = FUTURES[idx], s = f.sender;
   over = over || {};
@@ -515,6 +528,7 @@ function buildMissionPrompt_(idx, recent, over) {
     LETTER: txt(over.letter, f.letter), REQUEST: txt(over.request, f.request), WISH: f.wish,
     TODAY: todaySelf_(f).map(function (t) { return '- ' + t; }).join('\n'),
     VALUES: (f.values || []).map(function (t) { return '    - ' + t; }).join('\n'),
+    SCARY: over.scary ? PROMPT_SCARY.replace(/\{\{NAME\}\}/g, s.name) : '',
     PHRASES: (f.phrases || []).map(function (t) { return '    - ' + t; }).join('\n'),
     WORDS: (f.words || []).join('、'), PEOPLE: (f.people || []).join('、') || '（ほかの人は出さない）',
     RECENT: recent && recent.length ? recent.map(function (r) { return '- ' + r; }).join('\n') : '（まだない）',
@@ -582,7 +596,7 @@ function logMission_(r, idx, outcome, photoUrl, gthumb) {
   const sh = missionSheet_(), f = FUTURES[idx];
   // ギャラリー用の小さい画像（base64）。セルの上限（5万字）を超えるものは保存しない
   const g = (typeof gthumb === 'string' && gthumb.length < 45000 && /^[A-Za-z0-9+/=]+$/.test(gthumb)) ? gthumb : '';
-  const memo = '特徴：' + r.item_facts + '／価値観：' + (r.value_used || '') + '／考え：' + (r.thought || '') + '／ぶつかる点：' + (r.clash || '') + '／2045年の場面：' + (r.scene2045 || '') + '／願いへの答え：' + (r.wish_answer || '') + '／チェック：' + (r.review || '') + (r.reply_before ? '／直す前：' + r.reply_before : '') + '／場面：' + r.ill_scene + '／内訳：お願い' + r.ask + '・ギャップ' + r.gap + '・動いた' + r.move;
+  const memo = (r.scary ? '【怖い回】' : '') + '特徴：' + r.item_facts + '／価値観：' + (r.value_used || '') + '／考え：' + (r.thought || '') + '／ぶつかる点：' + (r.clash || '') + '／2045年の場面：' + (r.scene2045 || '') + '／願いへの答え：' + (r.wish_answer || '') + '／チェック：' + (r.review || '') + (r.reply_before ? '／直す前：' + r.reply_before : '') + '／場面：' + r.ill_scene + '／内訳：お願い' + r.ask + '・ギャップ' + r.gap + '・動いた' + r.move;
   sh.appendRow([new Date(), r.item_name, f.title, f.sender.name, r.reply.join('\n'), r.minato_line, r.score, OUTCOME_LABEL[outcome], r.reason, r.gap_line, photoUrl, g, idx, '', '', '', memo.slice(0, 1000)]);
   return sh.getLastRow();
 }
@@ -892,15 +906,16 @@ function doPost(e) {
     let photoUrl = '';
     if (body.mode === 'mission') {
       const idx = Math.max(0, Math.min(FUTURES.length - 1, Number(body.story) || 0));
-      const prompt = buildMissionPrompt_(idx, recentMission_(idx, 3), { letter: body.letter, request: body.request });
+      const prompt = buildMissionPrompt_(idx, recentMission_(idx, 3), { letter: body.letter, request: body.request, scary: !!body.scary });
       let result = null;
       for (let t = 0; t < 2 && !result; t++) {
         try { result = normalizeMission_(callClaude_(image, prompt)); }
         catch (err) { if (t === 1 || String(err.message || err).indexOf('rate') >= 0) throw err; console.warn('retry mission', err); }
       }
       if (!result) throw new Error('AIの返事が不完全でした');
+      result.scary = !!body.scary;
       // 出す前にもう一度チェックする（別の呼び出しで読み直し、わかりにくければ直す）。失敗したら元の返信のまま
-      try { reviewMission_(idx, result, { letter: body.letter }); } catch (err) { console.warn('review', err); }
+      if (!body.scary) { try { reviewMission_(idx, result, { letter: body.letter }); } catch (err) { console.warn('review', err); } }
       const outcome = missionOutcome_(result.score);
       try { photoUrl = saveImage_(image); } catch (err) { console.error('saveImage', err); }
       let row = 0;

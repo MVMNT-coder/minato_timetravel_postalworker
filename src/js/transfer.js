@@ -142,3 +142,10 @@ async function fetchReport(r,rec){
     GAL.attachReport(rec,d.report);return d.report;
   }catch(e){console.warn("レポートを作れませんでした",e);GAL.reportFail(rec);return null}
 }
+
+// ===== 怖い回：スタッフ用パネルでONのとき、10回に1回くらい未来人がぞっとする返事をくれる（2回続けては出ない） =====
+const SCARY={
+  on:()=>lsGet("mirai_scary","0")==="1",
+  set:v=>lsSet("mirai_scary",v?"1":"0"),
+  roll(){if(!this.on())return false;const last=lsGet("mirai_scary_last","0")==="1";const hit=!last&&Math.random()<.1;lsSet("mirai_scary_last",hit?"1":"0");return hit}
+};

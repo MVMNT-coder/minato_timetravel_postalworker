@@ -28,6 +28,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
       <div class="sp-row"><button id="spRvLoad">最近の結果を読み込む</button><button id="spRvOut">改善メモを書き出す</button><span class="sp-st" id="spRvSt"></span></div>
       <div class="sp-st">わかりにくい文や気になった所をメモしてください（シートの「振り返り」列に残ります）。書き出した内容を Claude に渡すと、まとめてプロンプトを直します。</div>
       <div id="spRv"></div></section>
+    <section><h3>怖い回</h3><div class="sp-row"><label><input type="checkbox" id="spScary"> 10回に1回くらい、未来人がぞっとする返事をくれる</label></div><div class="sp-st">子どもが多い時間帯は切ってください。2回続けては出ません。</div></section>
     <section><h3>光の演出（画面全体）</h3><div class="sp-row"><label>強さ <select id="spLite">${[[1,"強い（100%）"],[.7,"ふつう（70%）"],[.4,"弱い（40%）"],[0,"切る"]].map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></label>
       <button id="spLiteTest">光を順番にテスト</button></div><div class="sp-st">転送の光の筋、手紙を読むときの暗さ、待つあいだの明滅、判定の光。点滅は1秒に3回より遅くしています。</div></section>
     <section><h3>演出ありモード（外周の演出）</h3><div class="sp-st">今：<b>${FXMODE?"ON":"OFF"}</b>（URLに ?fx=1／?fx=0 を付けても切り替え可）</div>
@@ -136,6 +137,7 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     const s="# 時空郵便局 振り返りメモ\n\n"+list.map(r=>`## ${r.at} ${r.name}／${r.item}（${r.outcome}・${r.score}点）\n返信：${r.reply}\n理由：${r.reason}\n当たり前：${r.gap_line}\nメモ：${r.note}`).join("\n\n");
     navigator.clipboard?.writeText(s).then(()=>$("#spRvSt").textContent=`${list.length}件をコピーしました`,()=>$("#spRvSt").textContent="コピーできませんでした");
   };
+  {const c=$("#spScary");c.checked=SCARY.on();c.onchange=()=>SCARY.set(c.checked)}
   $("#spFx").onclick=()=>{lsSet("mirai_fx",FXMODE?"0":"1");if(!FXMODE)lsSet("mirai_exhibit","1");location.href=location.pathname};
   $("#spFxM").value=String(FXB.margin());
   $("#spFxM").onchange=e=>FXB.setMargin(Number(e.target.value));
