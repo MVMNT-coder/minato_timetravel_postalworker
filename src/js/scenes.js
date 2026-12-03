@@ -322,14 +322,15 @@ async function pageWarp(d){
       <div class="wp-year"><span class="t-cap">いま通過している年</span><span class="boxes boxes--year" id="yr">${"2026".split("").map(c=>`<b>${c}</b>`).join("")}</span></div></div>
     <div class="wp-stage"><canvas id="txc"></canvas></div>
   </section>`,{chapter:3,status:"2045年へ送信中"});
-  FXB.set("warp");LITE.set("warp",{sec:5,force:true});
+  // 時空を飛ぶ：10秒。送った物は奥（消失点）へ吸い込まれ、トンネルの枠が手前へ迫ってくる
+  const A_SEC=10;FXB.set("warp");LITE.set("warp",{sec:A_SEC,force:true});$("#txc").style.animationDuration=A_SEC+"s";
   const sc=txScene($("#txc"),d.img);cleanup.push(sc.stop);
   const stopW=SND.warp();cleanup.push(stopW);
-  const t0=performance.now(),A_SEC=5,yb=[...$("#yr").children];
+  const t0=performance.now(),yb=[...$("#yr").children];
   const setYear=y=>String(y).split("").forEach((c,i)=>{if(yb[i].textContent!==c)yb[i].textContent=c});
   const ci=setInterval(()=>{const p=Math.min(.999,(performance.now()-t0)/(A_SEC*1000));setYear(2026+Math.floor(p*(YEAR-2026)))},60);cleanup.push(()=>clearInterval(ci));
   await sleep(A_SEC*1000);if(!alive())return;
-  clearInterval(ci);stopW();LITE.power()>0?LITE.whiteout():flash();LITE.set("arrive");SND.arrive();FXB.set("scan");sc.arrive();
+  clearInterval(ci);stopW();LITE.power()>0?LITE.whiteout():flash();LITE.set("arrive");SND.arrive();FXB.set("scan");$("#txc").classList.add("is-arrived");sc.arrive();
   setYear(YEAR);$("#yr").classList.add("is-arrived");
   $("#st").textContent=tx("warp.done",{name:future.name});setStatus("2045年に到着");
   await sleep(1800);if(!alive())return;

@@ -42,6 +42,24 @@ const LITE=(()=>{
       const x0=W/2+c*p.r,y0=H/2+s*p.r,x1=W/2+c*(p.r+len),y1=H/2+s*(p.r+len);
       ctx.strokeStyle=p.w?`rgba(255,255,255,${a*.9})`:`rgba(255,140,60,${a*.7})`;ctx.lineWidth=(p.w?1.6:1.1)*(1+p.r/D*3);
       ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}}
+  // 時空のトンネル：奥（消失点）から手前へ、郵便番号枠のような四角い枠が次々に迫ってくる。四隅へ伸びるレールも流れる
+  const FR=[];let frT=0;
+  function tunnel(k,dt,a){
+    const spd=.25+k*1.6;frT-=dt;
+    if(frT<=0){FR.push({z:1});frT=Math.max(.07,.45-k*.38)}
+    const cx=W/2,cy=H/2,asp=W/H;
+    // レール（消失点から四隅と各辺の中ほどへ）
+    ctx.lineWidth=1;
+    for(const [x,y] of [[0,0],[W,0],[0,H],[W,H],[W/2,0],[W/2,H],[0,H/2],[W,H/2]]){
+      const g=ctx.createLinearGradient(cx,cy,x,y);g.addColorStop(0,"rgba(255,92,0,0)");g.addColorStop(1,`rgba(255,140,60,${a*.35})`);
+      ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke()}
+    for(let i=FR.length-1;i>=0;i--){const f=FR[i];f.z-=dt*spd*(.35+(1-f.z));
+      if(f.z<=.02){FR.splice(i,1);continue}
+      const sc=.04/f.z,hw=W*.5*sc,hh=hw/asp,al=a*Math.min(1,(1-f.z)*2)*Math.min(1,f.z*25);
+      ctx.strokeStyle=`rgba(255,${120+Math.round(100*(1-f.z))},${60+Math.round(140*(1-f.z))},${al*.85})`;ctx.lineWidth=Math.max(1,3*sc);
+      ctx.strokeRect(cx-hw,cy-hh,hw*2,hh*2);
+      if(f.z<.35){ctx.fillStyle=`rgba(255,255,255,${al*.05})`;ctx.fillRect(cx-hw,cy-hh,hw*2,hh*2)}}
+  }
   const beat=t=>{const bpm=(cur.o.bpm||84)/60;return Math.pow(Math.max(0,Math.sin(Math.PI*t*bpm)),4)};
 
   // ---- 場面ごとの光 ----
@@ -51,7 +69,7 @@ const LITE=(()=>{
       case "read":vignette(.62*I);break;
       case "arrive":{const f=Math.exp(-t/1.1);edge(O,I*(.55*f+.12*Math.max(0,1-t/4)),.28);center("255,170,90",I*.18*f,D*.5);break}
       case "pulse":{const b=beat(t);edge(O,I*(.06+.2*b),.18);vignette(.3*I);break}
-      case "warp":{const k=Math.min(1,t/(s.o.sec||5));dim(.35*I);center(O,I*(.12+.4*k),D*(.18+.25*k));streaks(k,dt,I);edge("255,255,255",I*.08*k,.12);break}
+      case "warp":{const k=Math.min(1,t/(s.o.sec||5));dim(.45*I);if(!reduce)tunnel(k,dt,I);center(O,I*(.1+.45*k),D*(.12+.28*k));streaks(k,dt,I*.8);edge("255,255,255",I*.08*k,.12);break}
       case "glow":edge(O,I*(.1+.04*Math.sin(t*1.2)),.2);break;
       case "saved":{ // オレンジの光が中心から大きく広がり、あたたかい光が残る
         const ring=Math.min(1,t/1.6),ra=Math.max(0,1-ring);
