@@ -97,10 +97,10 @@ function pageIntro(){
   step(0);
 }
 
-/* ---------- 4. 未来を選ぶ：3つの未来が順に光り、光っているときにボタンを押すと決まる ---------- */
+/* ---------- 4. 未来を選ぶ：3つの未来が順に光り、光っているときにボタンを押すと決まる（押すまで次へ進まない） ---------- */
 function pageSelect(){
   mark(pageSelect);
-  const STEP=2800,LAPS=2;
+  const STEP=2800;
   const alive=scene("select",`<section class="sc sc-select">
     <h2 class="sl-q">${esc(tx("select.q"))}</h2>
     <ol class="sl-cards">${FUTURES.map((f,i)=>`<li class="sl-card" data-i="${i}"><div class="sl-env" data-hand="${f.hand}">${ENV_SVG}<span class="sl-key">${esc(f.key)}</span></div><b class="sl-title">${esc(f.title)}</b><p class="sl-line">${esc(f.line)}</p></li>`).join("")}</ol>
@@ -117,9 +117,7 @@ function pageSelect(){
   };
   const tick=async()=>{
     if(done||!alive())return;
-    if(count>=FUTURES.length*LAPS){ // 2周しても押されなければ、ミナトが選ぶ
-      clearPush();setNote("ミナトの声");await talk(tx("select.pick"));return choose(cur<0?0:cur);
-    }
+    // 押されるまで、何周でも順に光らせる（自動では選ばない）
     light(count%FUTURES.length);count++;
     setPush(tx("select.btn"),()=>choose(cur));
     t=setTimeout(tick,STEP);
