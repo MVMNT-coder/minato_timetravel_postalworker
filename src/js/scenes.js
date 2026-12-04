@@ -202,10 +202,10 @@ function letterPage({page,text,hand,to,sign,next,status,chapter,push,slow=false,
     }
     $(".lt-sign")?.classList.add("is-on");
     if(!alive())return;
-    // 返信は、読み終わったらボタンを押して次へ（自動では進まない）
     // 怖い回：読み終わったら、ミナトがひと言で空気を戻す
     if(scary){await sleep(1500);if(!alive())return;const sg=$(".lt-sign");if(sg){sg.classList.add("is-glitch");sg.textContent="いま、あなたのそばより"}await sleep(2200);if(!alive())return;LITE.set("read",{force:true});SND.mood("base");setNote("ミナトの声");const fl=tx("reply.scary");await ready(fl);if(!alive())return;await talk(fl);if(!alive())return}
-    if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else autoNext(rest?Math.max(3000,readMs(rest)):1600,next);
+    // 手紙は、読み終わってもボタンを押すまで次へ進まない
+    if(push){setNote("");nextEl.hidden=true;callPush(push,next)}else waitNext(next);
   })();
 }
 function pageLetter(){
@@ -396,7 +396,7 @@ function pagePhoto(r){
   const fallback=()=>{if(!alive()||shown)return;const box=$("#ill");box.classList.remove("is-waiting");box.innerHTML="";const art=worldArtEl(futureIdx);box.append(art);drawIn(art,50,800);LITE.set("none");
     $(".ph-cap").classList.remove("is-wait");cap(tx("photo.fbCap",{name:future.name}),tx("photo.fbNote"))};
   // 写真はじっくり見てもらう：自動では進まず、ボタンを押したら結果の画面へ
-  const showFor=()=>{nextReset();pageFilled=false;setNote("");setPush(null,()=>pageVerdict(r));nextEl.textContent="次へ";nextEl.hidden=false};
+  const showFor=()=>{pageFilled=false;waitNext(()=>pageVerdict(r))};
   if(r._ill){put(r._ill);showFor();return}
   // まだ届いていなければ、ミナトが探しに行っている間、最大25秒待つ（押せば待たずに次へ）
   const WAIT=25000;

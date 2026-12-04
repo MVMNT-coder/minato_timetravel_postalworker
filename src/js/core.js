@@ -36,6 +36,8 @@ function clearPush(){setPush(null,null)}
 function callPush(label,fn){setPush(label,fn);pushEl.classList.add("is-call")}
 /* 話している人：声が流れているあいだ、下の段に出す。ボタンを押すと次の読み上げへ進む（talk） */
 function setNote(text){noteEl.hidden=!text;$("#noteL").textContent=text||""}
+/* 押すまで待つ：自動では進まない。「次へ」を押したときだけ fn を呼ぶ（手紙・同封の写真など、じっくり見てほしい画面） */
+function waitNext(fn,label="次へ"){if(typeof nextReset==="function")nextReset();setNote("");setPush(null,fn);nextEl.textContent=label;nextEl.hidden=false}
 /* 自動で次へ：ms 後に fn を呼ぶ。ボタン（物理ボタンも）を押せばすぐ進む。下の線が残り時間 */
 function autoNext(ms,fn,label="次へ"){
   let done=false;const go=()=>{if(done)return;done=true;clearTimeout(t);fn()};
