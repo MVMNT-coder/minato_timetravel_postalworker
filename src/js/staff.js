@@ -89,7 +89,9 @@ function staffOpen(){return (!!$("#staff")&&!$("#staff").hidden)||(!!$("#dev")&&
     $("#spVvSt").textContent=st.ok?`接続OK（${st.base}）　今の声：${st.spkName||"ID "+st.spk}`:`VOICEVOXに接続できません（${st.base}）。ブラウザ内蔵の声で代用中`;
     if(st.ok){try{const list=await VOICE.speakers(),opts=sel=>list.map(x=>`<option value="${x.id}"${x.id===sel?" selected":""}>${esc(x.name)}</option>`).join("");
       $("#spVvSpk").innerHTML=opts(st.spk);FUTURES.forEach((_,i)=>$("#spVvS"+i).innerHTML=opts(VOICE.storySpk(i)))}catch{}}
-    else{$("#spVvSpk").innerHTML="<option>（未接続）</option>";FUTURES.forEach((_,i)=>$("#spVvS"+i).innerHTML="<option>（未接続）</option>")}
+    else{$("#spVvSpk").innerHTML="<option>（未接続）</option>";FUTURES.forEach((_,i)=>$("#spVvS"+i).innerHTML="<option>（未接続）</option>");
+      // パネルを開いている間は、3秒おきにつなぎ直す（VOICEVOXをあとから起動したとき用）
+      clearTimeout(fillVoice.t);fillVoice.t=setTimeout(()=>{if(staffOpen())fillVoice()},3000)}
   }
   $("#spVvSpk").onchange=e=>{VOICE.setSpeaker(e.target.value);setTimeout(fillVoice,600)};
   $("#spVvTest").onclick=()=>{SND.unlock();VOICE.say(introLines()[0]||"テストです。")};
